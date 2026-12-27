@@ -4,7 +4,7 @@ from collections import defaultdict
 from mt_core import basic_tokenize, is_punct, normalize_text
 from mt_transfer import IBMModel1, IRREGULAR_VERBS, make_lemmatizer, StemmerWrapper
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))       # folder proyek
 CONTRACT = [(r"\bwon't\b", "will not"), (r"\bcan't\b", "can not"), (r"\bcannot\b", "can not"),
             (r"n't\b", " not"), (r"'m\b", " am"), (r"'re\b", " are"), (r"'ll\b", " will"), (r"'ve\b", " have")]
 PRON = {"i": "saya", "me": "saya", "my": "saya", "you": "kamu", "your": "kamu", "he": "dia", "him": "dia",
@@ -32,7 +32,7 @@ PAST = {p: b for b, (p, pp) in IRREGULAR_VERBS.items()}
 PART = {pp: b for b, (p, pp) in IRREGULAR_VERBS.items()}
 
 
-def baca_kamus_besar(path=os.path.join(HERE, "data", "kamus_besar.tsv")):
+def baca_kamus_besar(path=os.path.join(ROOT, "data", "kamus_besar.tsv")):
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as f:

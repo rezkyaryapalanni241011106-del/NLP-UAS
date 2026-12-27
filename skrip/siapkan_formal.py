@@ -15,7 +15,7 @@ Hasil:
 Dev/uji berita dan wiki diambil dari blok akhir berkas, sehingga satu artikel tidak terbagi ke latih dan uji.
 Penyaring keselarasan memakai kamus dan tabel frasa model yang ada (argumen kedua); model berbeda memberi hasil sedikit berbeda.
 
-  python siapkan_formal.py [folder_unduhan] [model.pkl]
+  python skrip/siapkan_formal.py [folder_unduhan] [model.pkl]
 """
 import glob
 import gzip
@@ -27,6 +27,7 @@ import sys
 import urllib.request
 import zipfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from mt_core import basic_tokenize, is_punct, normalize_text
 from mt_frasa import tok_en
 

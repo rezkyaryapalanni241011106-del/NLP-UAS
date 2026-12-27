@@ -1,7 +1,9 @@
-"""Mengukur akurasi kedua arah pada berkas uji. Jalankan: python evaluasi_dua_arah.py"""
-import csv, pickle
+"""Mengukur akurasi kedua arah pada berkas uji. Jalankan: python skrip/evaluasi_dua_arah.py"""
+import csv, os, pickle, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from mt_core import corpus_bleu, chrf, word_prf, prf
-from mt_enid import perluas_kamus
+from mt_enid import ROOT, perluas_kamus
 
 def skor(refs, hyps):
     tp = h = r = 0
@@ -11,13 +13,13 @@ def skor(refs, hyps):
     return "kalimat persis %.1f%% | F1 kata %.1f%% | BLEU %.1f | chrF %.1f" % (
         100 * exact, 100 * prf(tp, h - tp, r - tp)[2], corpus_bleu(refs, hyps), chrf(refs, hyps))
 
-iden = pickle.load(open("model/model_penerjemah.pkl", "rb"))
-enid = pickle.load(open("model/model_enid.pkl", "rb")).muat_besar()
+iden = pickle.load(open(ROOT + "/model/model_penerjemah.pkl", "rb"))
+enid = pickle.load(open(ROOT + "/model/model_enid.pkl", "rb")).muat_besar()
 for nama, m in (("asli", None), ("kamus diperluas", 1)):
     if m:
         perluas_kamus(iden)
     for f in ("uji_terjemahan_200", "uji_buta_300", "uji_natural_45"):
-        rows = list(csv.DictReader(open("data/%s.tsv" % f, encoding="utf-8"), delimiter="\t", quoting=3))
+        rows = list(csv.DictReader(open(ROOT + "/data/%s.tsv" % f, encoding="utf-8"), delimiter="\t", quoting=3))
         print("ID->EN", nama, f, skor([x["acuan_inggris"] for x in rows],
                                        [iden.translate(x["indonesia"])["english"] for x in rows]))
         if m:

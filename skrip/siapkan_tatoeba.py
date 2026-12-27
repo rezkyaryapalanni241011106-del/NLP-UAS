@@ -14,6 +14,7 @@ import urllib.request
 import zipfile
 from collections import defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from mt_core import basic_tokenize, is_punct, normalize_text
 
 URL = "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/en-id.txt.zip"

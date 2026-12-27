@@ -20,6 +20,7 @@ import sys
 import urllib.request
 from collections import defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from mt_core import basic_tokenize, is_punct, normalize_text
 from mt_frasa import build_casing, tok_en
 import siapkan_tatoeba

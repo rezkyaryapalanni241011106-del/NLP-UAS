@@ -4,17 +4,19 @@ setel_bobot.py -- penyetelan bobot log-linear tabel frasa (MERT dengan pencarian
 (1.000 Tatoeba, 300 berita, 300 wiki). Sasaran: 2/3 BLEU Tatoeba + 1/3 BLEU ragam formal.
 Bobot "hilang" dan "tambah" dibatasi paling tinggi BATAS supaya kata isi tidak mudah dibuang atau ditambah.
 
-  python setel_bobot.py [putaran]      -> menulis data/bobot_frasa.json
+  python skrip/setel_bobot.py [putaran]      -> menulis data/bobot_frasa.json
 Data uji tidak pernah dibaca oleh skrip ini.
 """
 import json
 import math
+import os
 import pickle
 import sys
 import time
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from mt_core import _ngrams
 from mt_frasa import DEFAULT_W, FEATURES, Decoder, tok_en
 

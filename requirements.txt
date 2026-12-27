@@ -1,0 +1,8 @@
+nltk
+Sastrawi
+streamlit
+matplotlib
+pandas
+# untuk menjalankan notebook dari terminal
+nbconvert
+ipykernel

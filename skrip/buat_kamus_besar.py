@@ -1,6 +1,6 @@
 """Membuat data/kamus_besar.tsv (Indonesia<TAB>Inggris<TAB>kelas) dari WordNet Bahasa (OMW 1.4).
 Unduh  https://github.com/omwn/omw-data/releases/download/v1.4/omw-1.4.tar.xz , ekstrak, lalu:
-    python buat_kamus_besar.py omw-1.4/omw-id/omw-id.xml
+    python skrip/buat_kamus_besar.py omw-1.4/omw-id/omw-id.xml
 """
 import sys, re, xml.etree.ElementTree as ET
 import nltk
