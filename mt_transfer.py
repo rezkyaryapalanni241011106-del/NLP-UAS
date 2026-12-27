@@ -300,6 +300,8 @@ class StemmerWrapper:
             try:
                 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
                 self._st = StemmerFactory().create_stemmer()
+                kamus = self._st.delegatedStemmer.dictionary          # daftar kata -> tabel hash (hasil sama, lebih cepat)
+                kamus.words = dict.fromkeys(kamus.words)
             except Exception:
                 self._st = False
         s = self._st.stem(w) if self._st else w
@@ -632,6 +634,14 @@ QUANT_MASS = {"many": "much", "a few": "a little", "so many": "so much", "severa
 AUXILIARIES = {"should", "am", "is", "are", "was", "were", "do", "does", "did", "will", "can", "could", "may", "might",
                "must", "cannot"}
 DITRANSITIVE = {"memberi", "memberikan", "beri", "berikan", "mengirim", "kirim", "mengirimkan", "memberitahu"}
+# verba dengan dua objek (penerima + benda): urutannya sama dengan bahasa Inggris (buy my sister a book)
+DUA_OBJEK = DITRANSITIVE | {"membelikan", "belikan", "membuatkan", "buatkan", "mengambilkan", "ambilkan", "membawakan", "bawakan",
+                            "meminjamkan", "pinjamkan", "meminjami", "pinjami", "menunjukkan", "tunjukkan", "mengajari", "ajari",
+                            "mengajarkan", "mengirimi", "kirimi", "menawari", "menawarkan", "membacakan", "bacakan", "memasakkan",
+                            "masakkan", "beri", "kasih", "memberi"}
+INSAN = set("""ibu ayah bapak mama papa adik kakak kakek nenek paman bibi tante om anak istri suami teman sahabat pacar guru murid siswa
+mahasiswa dosen dokter pasien perawat tetangga tamu orang bayi sepupu keponakan cucu saudara pelayan polisi petani pembeli pelanggan
+karyawan pegawai bos atasan rekan keluarga putra putri kekasih kucing anjing""".split())
 DIRECTION = {"keluar": "out", "kembali": "back", "masuk": "in", "pulang": "home", "menjadi": "into", "pergi": "away"}
 BARE_COMPLEMENT = {"membantu", "bantu", "membiarkan", "biarkan", "membuat", "melihat", "mendengar", "lihat"}
 VERB_TAGS = ("VBT", "VBI", "VBP", "VBL")
@@ -922,6 +932,54 @@ def attach_owner(tree):
             node = node[:-1]
         del t[node]
         t[home].insert(at, leaf)
+    return t
+
+
+def split_recipient(tree):
+    """membelikan [adik sepeda baru] -> membelikan [adik] [sepeda baru]: penerima dipisah dari bendanya."""
+    t = tree
+    low = [str(w).lower() for w in t.leaves()]
+    tags = [p for _, p in t.pos()]
+    n = len(low)
+    for i in range(n - 2):
+        if low[i] not in DUA_OBJEK or tags[i] not in VERB_TAGS:
+            continue
+        j = i + 1
+        if low[j] in INSAN or (tags[j] == "NNO" and low[j].split("-")[0] in INSAN):
+            j += 1
+            if j < n and tags[j] in ("PRN", "PRK"):
+                j += 1
+        elif tags[j] == "PRN":
+            j += 1
+        elif tags[j] == "NNP":
+            while j < n and tags[j] == "NNP":
+                j += 1
+        else:
+            continue
+        if j < n and tags[j] == "ART":
+            j += 1
+        if j >= n or tags[j] not in ("NNO", "NUM", "KUA", "NNP"):
+            continue
+        a, b = t.leaf_treeposition(i + 1), t.leaf_treeposition(j)
+        k = next(q for q in range(len(a)) if a[q] != b[q])            # simpul terendah yang memuat keduanya
+        home = a[:k]
+        if t[home].label() not in ("NP",) + tuple(CLAUSE_LABELS) or t.leaf_treeposition(i)[:k] == home:
+            continue
+        span = [t[t.leaf_treeposition(q)[:-1]] for q in range(i + 1, j)]
+        for q in range(j - 1, i, -1):                                 # hapus penerima dari frasa lama
+            node = t.leaf_treeposition(q)[:-1]
+            while len(node) > k + 1 and len(t[node[:-1]]) == 1:
+                node = node[:-1]
+            del t[node]
+        rest = t[home]
+        if len(rest) == 1 and isinstance(rest[0], Tree) and rest[0].label() == "NP":
+            rest = rest[0]
+        elif rest.label() != "NP":                                    # terurai sebagai klausa: [kami [rumah barunya]]
+            rest = Tree("NP", list(rest))
+        parent, at = t[home[:-1]], home[-1]
+        parent[at] = rest
+        parent.insert(at, Tree("NP", span))
+        break
     return t
 
 
@@ -2017,7 +2075,13 @@ class Translator:
         gscan = scan_tense(scan_leaves(t2))
         res["tense"] = gscan["tense"] or "present"
         tr = Transferer(self)
-        slots = tr.run(attach_owner(t2), gscan, info["mode"], info["wh"], info["wh_copula"])
+        t2 = attach_owner(t2)
+        sebelum = t2.copy(deep=True)
+        t2 = split_recipient(t2)
+        # hanya bila penerimanya nomina (adik, teman saya); kata ganti dan nama sudah ditangani baik oleh tabel frasa
+        res["dua_objek"] = t2 != sebelum and any(a.lower() in DUA_OBJEK and b.lower().split("-")[0] in INSAN
+                                                 for a, b in zip(words, words[1:]))
+        slots = tr.run(t2, gscan, info["mode"], info["wh"], info["wh_copula"])
         if info["prefix"]:
             slots.insert(0, fixed(info["prefix"]))
         path, score = generate(slots, self.lm, w_lm=self.w_lm)

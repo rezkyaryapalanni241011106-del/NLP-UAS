@@ -241,7 +241,7 @@ tempat tidur	bed	N
 dompet	wallet	N
 pakaian	clothes	N
 jaket	jacket	N
-jas	coat	N
+jas	suit|coat	N
 celana	pants	N
 rok	skirt	N
 gaun	dress	N
@@ -344,7 +344,7 @@ pekerjaan rumah	homework	N
 pr	homework	N
 politik	politics	N
 ekonomi	economy	N
-sosial	social	N
+sosial	social	ADJ
 kapal terbang	plane	N
 pintu masuk	entrance	N
 pintu keluar	exit	N
@@ -604,6 +604,7 @@ kelihatan	look|seem	V
 terdengar	sound	V
 bertahan	survive	V
 hilang	disappear	V
+hilang	lost|missing	ADJ
 terbang	fly	V
 lari	run	V
 menembak	shoot	V
@@ -799,11 +800,11 @@ tunggal	single	ADJ
 menakjubkan	amazing	ADJ
 luar biasa	extraordinary|amazing	ADJ
 tidak mungkin	impossible	ADJ
-butuh waktu	long	ADJ
+butuh waktu	take time	V
+seri	series	N
 seri	tied	ADJ
 internasional	international	ADJ
 nasional	national	ADJ
-benar-benar	real	ADJ
 lebih	more	ADV
 paling	most	ADV
 saja	just|only	ADV
@@ -919,6 +920,7 @@ sekitar	around|about	PREP
 demi	for	PREP
 sepanjang	along	PREP
 mengenai	about	PREP
+soal	question|problem	N
 soal	about	PREP
 di atas	on|above	PREP
 di bawah	under|below	PREP
@@ -975,6 +977,7 @@ maka	then	CONJ
 lalu	then|and	CONJ
 kemudian	then	CONJ
 jadi	so	CONJ
+jadi	become	V
 sejak	since	CONJ
 semenjak	since	CONJ
 sampai	until	CONJ
@@ -1212,6 +1215,7 @@ kilo	kilo	N
 saku	pocket	N
 orangtua	parent	N
 debu	dust	N
+mantan	former	ADJ
 mantan	ex	N
 lomba	race|competition	N
 penggemar	fan	N
@@ -1295,6 +1299,7 @@ situs web	website	N
 makan malam	have dinner	V
 makan siang	have lunch	V
 sarapan	have breakfast	V
+rasa	taste|feeling	N
 rasa	think	V
 membawa	take	V
 berbohong	tell a lie	V
@@ -1378,7 +1383,7 @@ mempengaruhi	influence	V
 memengaruhi	influence	V
 mencicipi	taste	V
 membahayakan	endanger	V
-bermaksud	mean	V
+bermaksud	intend	V
 menimbulkan	cause	V
 meremehkan	underestimate	V
 memanfaatkan	use	V
@@ -1395,7 +1400,7 @@ menggonggong	bark	V
 membungkus	wrap	V
 membaik	improve	V
 memburuk	get worse	V
-menyala	burn	V
+menyala	be on	V
 bangkit	rise	V
 bernapas	breathe	V
 bernafas	breathe	V
@@ -1409,7 +1414,7 @@ menjahit	sew	V
 menyelinap	sneak	V
 mengakhiri	end	V
 mengambilkan	get	V
-terkena	get	V
+terkena	be hit by	V
 memperpanjang	extend	V
 memperluas	expand	V
 mengembangkan	develop	V
@@ -1438,9 +1443,10 @@ tepat	exact|right	ADJ
 mirip	similar	ADJ
 kanan	right	ADJ
 kiri	left	ADJ
-muak	sick	ADJ
+muak	fed up	ADJ
 capek	tired	ADJ
 diam	quiet	ADJ
+sayang	love	V
 sayang	dear	ADJ
 kembar	twin	ADJ
 susah	hard	ADJ
@@ -1488,7 +1494,7 @@ adil	fair	ADJ
 monoton	monotonous	ADJ
 rendah	low	ADJ
 berpengalaman	experienced	ADJ
-akrab	familiar	ADJ
+akrab	close	ADJ
 selanjutnya	next	ADJ
 berikutnya	next	ADJ
 menjengkelkan	annoying	ADJ
@@ -1501,7 +1507,7 @@ memalukan	embarrassing	ADJ
 melelahkan	tiring	ADJ
 satu-satunya	only	ADJ
 idiot	stupid	ADJ
-bohong	false	ADJ
+bohong	lie	N
 lurus	straight	ADJ
 cemburu	jealous	ADJ
 iri	envious	ADJ
@@ -1530,7 +1536,7 @@ malah	instead	ADV
 justru	instead	ADV
 sayangnya	unfortunately	ADV
 untungnya	fortunately	ADV
-artinya	meaning	ADV
+artinya	meaning	N
 terus-menerus	continuously	ADV
 nyaris	almost	ADV
 entah	maybe	ADV
@@ -1554,7 +1560,7 @@ kali ini	this time	ADV
 lain kali	next time	ADV
 sekali lagi	once again	ADV
 dua kali	twice	ADV
-akhir pekan	weekend	ADV
+akhir pekan	weekend	N
 akhir pekan ini	this weekend	ADV
 akhir pekan lalu	last weekend	ADV
 nyenyak	soundly	ADV
@@ -1602,8 +1608,8 @@ manapun	any	PRON
 mana pun	any	PRON
 orang lain	other people	PRON
 hal lain	something else	PRON
-seberang	across	DET
-belasan	dozens of	DET
+seberang	across	PREP
+belasan	more than ten	DET
 puluhan	dozens of	DET
 ratusan	hundreds of	DET
 ribuan	thousands of	DET

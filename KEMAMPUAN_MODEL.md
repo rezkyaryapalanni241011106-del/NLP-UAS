@@ -1,42 +1,49 @@
 # Kemampuan Model Penerjemah Indonesia → Inggris
 
-Model yang diuji: `model/model_penerjemah.pkl` (versi putaran 2, yang terpasang sekarang). Tanggal pengujian: 27 Desember 2026.
+Model yang diuji: `model/model_penerjemah.pkl` (versi putaran 3, yang terpasang sekarang). Tanggal pengujian: 27 Desember 2026.
 
-Dokumen untuk model awal ada di `versi_lama/KEMAMPUAN_MODEL.md`. Riwayat perubahannya ada di `PERBAIKAN_MODEL.md`.
+Dokumen untuk versi sebelumnya ada di `versi_lama/KEMAMPUAN_MODEL.md` (model awal) dan `versi_3/KEMAMPUAN_MODEL.md` (putaran 2). Riwayat perubahannya ada di `PERBAIKAN_MODEL.md`.
 
 ## 1. Ringkasan
 
-Model menerjemahkan **satu kalimat Indonesia pendek (maksimal 15 kata)** ke bahasa Inggris. Hasilnya sering tepat untuk kalimat percakapan sehari-hari, termasuk pertanyaan, perintah, dan sapaan. Hasilnya masih lemah untuk kalimat bergaya berita, bahasa gaul, dan kata di luar kosakata.
+Model menerjemahkan **satu kalimat Indonesia pendek (maksimal 15 kata)** ke bahasa Inggris. Hasilnya sering tepat untuk kalimat percakapan sehari-hari, termasuk pertanyaan, perintah, dan sapaan. Untuk kalimat berita dan ensiklopedia, maksudnya sering tertangkap tetapi susunannya masih berantakan. Bahasa gaul dan idiom belum bisa diandalkan.
 
-| Komponen | Data uji | Hasil utama |
-|---|---|---|
-| **Terjemahan, kalimat nyata** | Tatoeba, 1.000 kalimat uji baru | BLEU **42,3**, chrF 66,9 |
-| **Terjemahan, kalimat nyata** | Tatoeba, 500 kalimat uji lama | BLEU **31,4**, chrF 58,8 |
-| Terjemahan, kalimat alami buatan tangan | 45 kalimat | BLEU 73,2, 25 dari 45 sama persis |
-| Terjemahan, kalimat templat | 200 dan 300 kalimat | BLEU 99,0 dan 97,5 |
-| POS tagger (HMM trigram + Viterbi) | ICON test, 1.000 kalimat | Akurasi **93,29%**, F1 makro 0,907 |
-| Parser (PCFG + CYK), label dari tagger | ICON test, 608 kalimat ≤ 15 kata | F1 **78,8%**, semua kalimat mendapat pohon |
-| Uji fungsi aplikasi | 35 skenario | 33 lulus |
-| Uji antarmuka | 8 pemeriksaan | 8 lulus |
+| Komponen                                              | Data uji                         | Hasil utama                                |
+| ----------------------------------------------------- | -------------------------------- | ------------------------------------------ |
+| **Terjemahan, percakapan**                            | Tatoeba, 1.000 kalimat uji baru  | BLEU **45,1**, chrF 68,4                   |
+| **Terjemahan, percakapan**                            | Tatoeba, 500 kalimat uji lama    | BLEU **34,2**, chrF 61,3                   |
+| **Terjemahan, berita dari sumber yang tidak dilatih** | ALT, 400 kalimat                 | BLEU **21,6**, chrF 55,4                   |
+| Terjemahan, berita                                    | GlobalVoices, 305 kalimat        | BLEU 17,4, chrF 50,3                       |
+| Terjemahan, ensiklopedia                              | Wikipedia, 500 kalimat           | BLEU 21,2, chrF 55,7                       |
+| Terjemahan, kalimat alami buatan tangan               | 45 kalimat                       | BLEU 70,0, 22 dari 45 sama persis          |
+| Terjemahan, kalimat templat                           | 200 dan 300 kalimat              | BLEU 99,0 dan 97,7                         |
+| POS tagger (HMM trigram + Viterbi)                    | ICON test, 1.000 kalimat         | Akurasi **93,29%**, F1 makro 0,907         |
+| Parser (PCFG + CYK), label dari tagger                | ICON test, 608 kalimat ≤ 15 kata | F1 **78,8%**, semua kalimat mendapat pohon |
+| Uji fungsi aplikasi                                   | 35 skenario                      | 33 lulus                                   |
+| Uji antarmuka                                         | 8 pemeriksaan                    | 8 lulus                                    |
 
-**Angka yang mewakili kemampuan model adalah dua baris Tatoeba.** Skor 97–99 berasal dari kalimat uji yang dibuat dengan templat dan kamus yang sama dengan data latih.
+**Angka yang mewakili kemampuan model adalah baris Tatoeba dan ALT.** Skor 97–99 berasal dari kalimat uji yang dibuat dengan templat dan kamus yang sama dengan data latih.
 
 ## 2. Cara kerja singkat
 
 1. Kalimat diberi label kelas kata oleh tagger, lalu diurai menjadi pohon sintaksis oleh parser.
 2. Aturan transfer, kamus, IBM Model 1, dan bigram membentuk terjemahan dari pohon itu (**jalur parsing**).
-3. Jika kalimat berpola inti, yaitu mirip korpus templat, hasil jalur parsing langsung dipakai.
+3. Jika kalimat berpola inti (mirip korpus templat) dan semua katanya dikenal, hasil jalur parsing langsung dipakai.
 4. Jika tidak, hasil parsing digabung dengan dua tabel frasa dan model bahasa trigram, lalu dipilih kandidat terbaik (**jalur gabungan**).
+5. Bentuk kata kerja pada hasil jalur gabungan diperiksa dan diperbaiki.
 
 | Data uji | Jalur parsing | Jalur gabungan |
 |---|---:|---:|
-| Tatoeba uji baru, 1.000 | 102 | 898 |
-| Tatoeba uji lama, 500 | 34 | 466 |
-| Alami, 45 | 27 | 18 |
-| Uji buta templat, 300 | 296 | 4 |
+| Tatoeba uji baru, 1.000 | 17 | 983 |
+| Tatoeba uji lama, 500 | 6 | 494 |
+| Berita ALT, 400 | 0 | 400 |
+| Berita GlobalVoices, 305 | 1 | 304 |
+| Wikipedia, 500 | 0 | 500 |
+| Alami, 45 | 24 | 21 |
+| Uji buta templat, 300 | 298 | 2 |
 | Templat, 200 | 200 | 0 |
 
-Kosakatanya: 1.958 kata kunci kamus (200 di antaranya ungkapan multikata), serta sekitar 149.000 frasa Indonesia yang dipelajari dari 22.524 pasang kalimat Tatoeba dan 3.000 pasang templat.
+Kosakatanya: 1.958 kata kunci kamus (200 di antaranya ungkapan multikata), serta sekitar 240.000 frasa Indonesia. Frasa itu dipelajari dari 22.524 pasang Tatoeba, 7.068 pasang berita, 52.501 pasang Wikipedia, dan 3.000 pasang templat.
 
 ## 3. Yang sudah bisa dilakukan
 
@@ -45,7 +52,7 @@ Kosakatanya: 1.958 kata kunci kamus (200 di antaranya ungkapan multikata), serta
 | Urutan nomina + adjektiva | Saya membeli buku merah. | I buy a red book. |
 | Kepemilikan | Buku saya merah. | My book is red. |
 | Kala lampau | Kemarin kami menonton film. | Yesterday we watched a movie. |
-| Kala depan dan negasi | Mereka tidak akan datang besok. | They won't come tomorrow. |
+| Kala depan dan negasi | Mereka tidak akan datang besok. | They will not come tomorrow. |
 | Sedang berlangsung | Dia sedang membaca koran di perpustakaan. | He is reading a newspaper in the library. |
 | Kalimat pasif | Kemarin rumah itu dibangun oleh ayah saya. | Yesterday that house was built by my father. |
 | Pertanyaan | Di mana kamu tinggal? | Where do you live? |
@@ -56,11 +63,13 @@ Kosakatanya: 1.958 kata kunci kamus (200 di antaranya ungkapan multikata), serta
 | Perbandingan | Rumah ini lebih besar daripada rumah saya. | This house is bigger than my house. |
 | Keberadaan | Ada tiga kucing di dapur. | There are three cats in the kitchen. |
 | Klausa relatif | Buku yang saya beli kemarin hilang. | The book I bought yesterday disappeared. |
-| Kalimat majemuk | Kalau besok hujan, kita tidak jadi pergi. | If it rains tomorrow, we won't be going. |
+| Verba dua objek | Ibu membelikan adik sepeda baru. | The mother buys a younger brother a new bicycle. |
+| Kesesuaian subjek dan verba | Kakak saya bekerja di rumah sakit. | My brother works in a hospital. |
+| Pertanyaan alasan | Mengapa dia menangis? | Why is he crying? |
 
 Aplikasi juga menampilkan label kelas kata, pohon sintaksis, dan jalur yang dipakai. Ada peringatan untuk masukan kosong, kata tidak dikenal, dan kalimat lebih dari 15 kata.
 
-Pada kelima data uji, waktu proses rata-rata per set adalah 3–42 ms per kalimat, dan yang paling lama 254 ms. Target proposal adalah 2 detik.
+Kalimat paling lama membutuhkan 0,84 detik saat delapan pengujian berjalan bersamaan. Target proposal adalah 2 detik.
 
 ## 4. Confusion matrix POS tagger
 
@@ -174,54 +183,63 @@ Kesalahan tagger menurunkan F1 parser sebesar 3,7 poin. Parser selalu menemukan 
 | Data uji | Metode | F1 kata | BLEU | chrF | Sama persis |
 |---|---|---:|---:|---:|---:|
 | **Tatoeba uji baru, 1.000 kalimat** | Baseline | 0,399 | 6,3 | 38,6 | 0,7% |
-| | Parsing saja | 0,543 | 21,9 | 54,6 | 8,8% |
-| | **Model akhir** | **0,672** | **42,3** | **66,9** | **24,1%** |
+| | Parsing saja | 0,543 | 22,0 | 54,6 | 8,8% |
+| | **Model akhir** | **0,694** | **45,1** | **68,4** | **26,3%** |
 | **Tatoeba uji lama, 500 kalimat** | Baseline | 0,364 | 5,9 | 35,7 | 1,0% |
 | | Parsing saja | 0,478 | 16,4 | 48,7 | 4,8% |
-| | **Model akhir** | **0,594** | **31,4** | **58,8** | **14,4%** |
+| | **Model akhir** | **0,615** | **34,2** | **61,3** | **16,2%** |
+| **Berita ALT, 400 kalimat** | Baseline | 0,306 | 5,3 | 38,0 | 0,0% |
+| | Parsing saja | 0,397 | 9,0 | 44,1 | 0,0% |
+| | **Model akhir** | **0,541** | **21,6** | **55,4** | **0,7%** |
+| Berita GlobalVoices, 305 kalimat | Baseline | 0,319 | 5,4 | 37,0 | 0,7% |
+| | Parsing saja | 0,402 | 9,8 | 42,3 | 0,0% |
+| | **Model akhir** | **0,486** | **17,4** | **50,3** | **2,6%** |
+| Wikipedia, 500 kalimat | Baseline | 0,391 | 9,7 | 42,8 | 0,8% |
+| | Parsing saja | 0,434 | 11,1 | 45,6 | 0,0% |
+| | **Model akhir** | **0,535** | **21,2** | **55,7** | **1,0%** |
 | Alami, 45 kalimat | Baseline | 0,645 | 19,3 | 59,9 | 2,2% |
 | | Parsing saja | **0,932** | **78,7** | **93,6** | **66,7%** |
-| | Model akhir | 0,878 | 73,2 | 88,5 | 55,6% |
+| | Model akhir | 0,852 | 70,0 | 86,4 | 48,9% |
 | Uji buta (templat), 300 kalimat | Baseline | 0,637 | 9,3 | 58,2 | 4,7% |
 | | Parsing saja | **0,994** | **97,8** | **99,3** | **96,7%** |
-| | Model akhir | 0,992 | 97,5 | 99,1 | 95,7% |
+| | Model akhir | 0,993 | 97,7 | 99,1 | 96,0% |
 | Templat, 200 kalimat | Baseline | 0,620 | 10,1 | 57,1 | 4,0% |
 | | Parsing saja | 0,997 | 99,0 | 99,6 | 98,0% |
 | | Model akhir | 0,997 | 99,0 | 99,6 | 98,0% |
 
 - Pada kalimat nyata, model akhir jauh lebih baik daripada parsing saja. **Kenaikan itu terutama datang dari tabel frasa, bukan dari parsing.**
-- Pada kalimat alami buatan tangan dan uji buta, parsing saja justru lebih baik (78,7 lawan 73,2 dan 97,8 lawan 97,5).
-- Data latih dan data uji Tatoeba berasal dari sumber yang sama. Untuk berita atau dokumen, BLEU kemungkinan jauh lebih rendah.
-- Tatoeba hanya memberi satu acuan per kalimat, sehingga terjemahan benar dengan kata lain tetap dinilai salah.
+- Pada 45 kalimat alami buatan tangan, parsing saja justru lebih baik (78,7 lawan 70,0).
+- ALT adalah ukuran paling jujur untuk teks baru, karena sumbernya tidak pernah dipakai melatih.
+- Setiap kalimat hanya punya satu acuan, sehingga terjemahan benar dengan kata lain tetap dinilai salah.
 
 ### Kategori kesalahan
 
-| Kategori | Tatoeba baru 1.000 | Tatoeba lama 500 | Alami 45 | Uji buta 300 | Templat 200 |
-|---|---:|---:|---:|---:|---:|
-| Benar (sama persis) | 241 | 72 | 25 | 287 | 196 |
-| Kata tidak dikenal | 126 | 71 | 0 | 0 | 0 |
-| Salah struktur (kata sama, urutan beda) | 11 | 2 | 0 | 2 | 0 |
-| Salah label kelas kata | tidak dapat dinilai* | tidak dapat dinilai* | tidak dapat dinilai* | 1 | 0 |
-| Beda pilihan kata | 622 | 355 | 20 | 10 | 4 |
+| Kategori | Tatoeba baru 1.000 | Tatoeba lama 500 | ALT 400 | GlobalVoices 305 | Wikipedia 500 | Alami 45 | Uji buta 300 | Templat 200 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Benar (sama persis) | 263 | 81 | 3 | 8 | 5 | 22 | 288 | 196 |
+| Kata tidak dikenal | 68 | 30 | 106 | 77 | 181 | 0 | 0 | 0 |
+| Salah struktur (kata sama, urutan beda) | 11 | 3 | 1 | 3 | 2 | 0 | 2 | 0 |
+| Salah label kelas kata* | – | – | – | – | – | – | 1 | 0 |
+| Beda pilihan kata | 658 | 386 | 290 | 217 | 312 | 23 | 9 | 4 |
 
-\* Data ini tidak memiliki label kelas kata acuan, sehingga kesalahan label pun tercatat sebagai beda pilihan kata.
+\* Hanya data templat yang memiliki label kelas kata acuan. Pada data lain (–), kesalahan label ikut tercatat sebagai beda pilihan kata.
 
-"Beda pilihan kata" berarti hasilnya tidak sama persis dengan acuan, jadi belum tentu salah. Pada 20 kalimat alami yang berbeda, pembacaan manual oleh Claude menemukan:
+"Beda pilihan kata" berarti hasilnya tidak sama persis dengan acuan, jadi belum tentu salah. Pada 23 kalimat alami yang berbeda, pembacaan manual oleh Claude menemukan:
 
 | Jenis perbedaan | Jumlah | Contoh (acuan → model) |
 |---|---:|---|
+| Kata penunjuk *that* → *the* | 6 | *That meeting* → *The meeting* |
 | Artikel *a/the* | 5 | *a bus* → *the bus* |
-| Jamak atau tunggal | 5 | *new shoes* → *a new shoe* |
-| Kata penunjuk *that* → *the* | 4 | *That meeting* → *The meeting* |
-| Variasi kata yang masih wajar | 3 | *movie* → *film* |
-| **Makna atau tata bahasa rusak** | 3 | *They do not like rain* → *They don't like it* |
+| Jamak atau tunggal | 4 | *new shoes* → *a new shoe* |
+| Variasi kata yang masih wajar | 4 | *do not* → *don't* |
+| **Tata bahasa atau makna rusak** | 4 | *That team is very great* → *That team great once* |
 
 ### Skenario aplikasi yang gagal
 
 | Masukan | Harapan | Keluaran |
 |---|---|---|
 | Dia membeli mobil baru. | memuat *he buys a new car.* | He bought a new car. |
-| Anak itu bermain bola. | diawali *That child plays* | The boy is playing soccer. |
+| Anak itu bermain bola. | diawali *That child plays* | The child plays ball. |
 
 Keduanya terjemahan yang wajar, tetapi tidak sesuai jawaban harapan. Jawaban harapannya tidak diubah.
 
@@ -231,30 +249,31 @@ Contoh berikut dicoba di luar data uji untuk mencari kelemahan, jadi bukan ukura
 
 | Masukan | Keluaran model | Masalah |
 |---|---|---|
-| Kakak saya bekerja di rumah sakit. | My brother work in the hospital. | Akhiran *-s* hilang |
-| Mengapa dia menangis? | Why does he crying? | Bentuk kata kerja salah |
 | Berapa harga baju ini? | How much does this shirt? | Kata *cost* hilang; hasil parsing saja benar (*How much is this shirt?*) |
-| Ibu membelikan adik sepeda baru. | The mother buys a new bicycle younger brother. | Kata kerja dengan dua objek |
-| Harga beras naik lima persen. | The rice price rides five percents. | "naik" dipilih maknanya sebagai *ride* |
-| Presiden meresmikan jembatan baru di Sulawesi Selatan. | The president meresmikan a new bridge in Sulawesi south. | "meresmikan" tidak dikenal, nama provinsi terbalik |
-| Penelitian ini bertujuan untuk mengukur kinerja mesin penerjemah. | This research agrees to mengukur machine work to translate. | Ragam ilmiah |
-| Gue nggak ngerti maksud lo. | I left ngerti lo mean. | Bahasa gaul |
-| Dia panjang tangan. | He is long a hand. | Idiom diterjemahkan harfiah |
+| Saya melihat tanda di sana. | I saw the there. | Kata "tanda" hilang |
+| Pemerintah menaikkan harga bahan bakar mulai bulan depan. | The government took the fuel prices to start next month. | "menaikkan" salah makna |
+| Presiden meresmikan jembatan baru di Sulawesi Selatan. | The president meresmikan a new bridge in South Sulawesi. | "meresmikan" tidak dikenal |
+| Mahasiswa itu mengerjakan skripsi sampai larut malam. | The students working skripsi until late at night. | Kata bantu *are* hilang, "skripsi" tidak dikenal |
+| Penelitian ini bertujuan untuk mengukur kinerja mesin penerjemah. | This research aims to measure performance engine translator. | Urutan frasa nomina di akhir kalimat |
+| Buku yang saya beli kemarin hilang. | The book I bought yesterday been lost. | Kata bantu *has* hilang |
+| Ketika hujan turun, anak-anak berlari masuk ke rumah. | When it rained, children run entered the house. | Dua verba berurutan |
+| Gue nggak ngerti maksud lo. | I not ngerti mean lo. | Bahasa gaul |
+| Dia panjang tangan. | He long arms. | Idiom |
 
 - **Kesalahan yang terdengar lancar.** Tabel frasa kadang menghilangkan kata atau memakai idiom yang tidak setia. Contohnya *"Nasi sudah menjadi bubur"* menjadi *"No use crying over spilt milk"*: maknanya sepadan, tetapi bukan terjemahan harfiah.
 - **Informasi yang tidak ada di kalimat asal.** *He/she*, *a/the*, dan kala lampau yang tidak ditandai harus ditebak.
-- **Kosakata.** 12,6% kalimat uji baru dan 14,2% kalimat uji lama masih mengandung kata tak dikenal.
+- **Kosakata.** 6–7% kalimat Tatoeba masih mengandung kata tak dikenal. Pada berita angkanya 25–27%, dan pada Wikipedia 36%.
 - **Hanya satu arah dan satu kalimat.** Model tidak menerjemahkan Inggris → Indonesia dan tidak memakai konteks antarkalimat.
-- **Penilaian manusia belum ada.** Kolom nilai di `penilaian_manusia_50.csv` masih kosong, dan terjemahan di dalamnya berasal dari model awal.
+- **Penilaian manusia belum ada.** Lembarnya sudah dibuat ulang dengan model sekarang, tetapi kolom nilainya masih kosong: `penilaian_manusia_50.csv` (kalimat templat) dan `penilaian_manusia_nyata_50.csv` (kalimat percakapan dan berita).
 
 ## 8. Kesimpulan
 
-Model layak dipakai sebagai demonstrasi penerjemahan statistik berbasis parsing untuk kalimat pendek sehari-hari. Pada semua data uji, hasilnya jauh lebih baik daripada terjemahan kata per kata. Model belum layak menjadi penerjemah umum: hanya sekitar 14–24% kalimat nyata yang sama persis dengan acuan, dan sebagian kesalahannya mengubah makna.
+Model layak dipakai sebagai demonstrasi penerjemahan statistik berbasis parsing untuk kalimat pendek sehari-hari. Pada semua data uji, hasilnya jauh lebih baik daripada terjemahan kata per kata. Model belum layak menjadi penerjemah umum: hanya 16–26% kalimat Tatoeba dan sekitar 1–3% kalimat berita serta Wikipedia yang sama persis dengan acuan, dan sebagian kesalahannya mengubah makna.
 
-Prioritas perbaikan:
+Prioritas perbaikan berikutnya:
 
-1. Cegah hilangnya kata isi di jalur gabungan.
-2. Periksa kesesuaian subjek dan kata kerja (*My brother work*).
-3. Tambah kosakata berita dan ragam ilmiah, serta data latih di luar Tatoeba.
-4. Tangani kata kerja dengan dua objek (*membelikan*, *memberikan*).
-5. Buat ulang `penilaian_manusia_50.csv` dengan model sekarang, lalu isi penilaiannya.
+1. Isi kedua lembar penilaian manusia. Lembar kalimat nyata lebih menggambarkan kemampuan model.
+2. Perbaiki pola *"nomina + itu + predikat"* di jalur gabungan (*That team great once*), yang lebih baik ditangani jalur parsing.
+3. Lengkapi kata bantu yang hilang (*been lost* → *has been lost*).
+4. Tambah kosakata berita, misalnya "meresmikan" dan "skripsi".
+5. Kurangi kata isi yang hilang. Perbaikan di putaran 3 belum menunjukkan penurunan yang terukur.

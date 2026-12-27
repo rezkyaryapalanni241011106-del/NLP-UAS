@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-setel_bobot.py -- penyetelan bobot log-linear tabel frasa (MERT dengan pencarian acak) pada 1.000 kalimat DEV.
+setel_bobot.py -- penyetelan bobot log-linear tabel frasa (MERT dengan pencarian acak) pada 1.600 kalimat DEV
+(1.000 Tatoeba, 300 berita, 300 wiki). Sasaran: 2/3 BLEU Tatoeba + 1/3 BLEU ragam formal.
+Bobot "hilang" dan "tambah" dibatasi paling tinggi BATAS supaya kata isi tidak mudah dibuang atau ditambah.
 
   python setel_bobot.py [putaran]      -> menulis data/bobot_frasa.json
 Data uji tidak pernah dibaca oleh skrip ini.
@@ -31,13 +33,20 @@ def bleu(s):
     return 100 * min(1, math.exp(1 - s[1] / s[0])) * math.exp(sum(math.log(s[2 + 2 * i] / s[3 + 2 * i]) for i in range(4)) / 4)
 
 
+BATAS, N_TATOEBA = -1.0, 1000
+
+
+def sasaran(S):
+    return (2 * bleu(S[:N_TATOEBA].sum(0)) + bleu(S[N_TATOEBA:].sum(0))) / 3
+
+
 def setel(pt, lm, X, Y, putaran=4, detik=9):
-    rnd, w, best = np.random.RandomState(5), dict(DEFAULT_W), (-1, None)
+    rnd, w, best = np.random.RandomState(5), dict(DEFAULT_W, hilang=BATAS, tambah=BATAS), (-1, None)
     pool = [{} for _ in X]
     for it in range(putaran + 1):
         dec = Decoder(pt, lm, w, beam=30)
         nb = [[(h, F, statistik(h, y)) for _, h, F in dec.decode(x, 60)] for x, y in zip(X, Y)]
-        cur = bleu(np.sum([c[0][2] for c in nb], 0))
+        cur = sasaran(np.array([c[0][2] for c in nb]))
         print("  putaran %d: BLEU dev %.2f" % (it, cur), flush=True)
         if cur > best[0]:
             best = (cur, dict(w))
@@ -52,7 +61,7 @@ def setel(pt, lm, X, Y, putaran=4, detik=9):
             for j, (F, s) in enumerate(P.values()):
                 FT[i, j], ST[i, j], mask[i, j] = F, s, 0
         I = np.arange(len(X))
-        nilai = lambda v: bleu(ST[I, (FT @ v + mask).argmax(1)].sum(0))
+        nilai = lambda v: sasaran(ST[I, (FT @ v + mask).argmax(1)])
         v0 = np.array([w[k] for k in FEATURES])
         top, skala, t = (nilai(v0), v0), .5, time.time()
         while time.time() - t < detik:
@@ -60,7 +69,7 @@ def setel(pt, lm, X, Y, putaran=4, detik=9):
             k = rnd.choice(len(v), rnd.randint(1, 4), replace=False)
             v[k] += rnd.randn(len(k)) * skala * np.maximum(.3, abs(v[k]))
             v /= max(v[4], .05)
-            if v[7] > 0 or v[8] > 0:
+            if v[7] > 0 or v[8] > 0 or max(v[10], v[11]) > BATAS:
                 continue
             b = nilai(v) - .02 * np.abs(v - v0).sum()          # regularisasi ringan
             if b > top[0]:
@@ -73,8 +82,8 @@ def setel(pt, lm, X, Y, putaran=4, detik=9):
 if __name__ == "__main__":
     putaran = int(sys.argv[1]) if len(sys.argv) > 1 else 4
     m = pickle.load(open("model/model_penerjemah.pkl", "rb"))
-    rows = [l.rstrip("\n").split("\t")[1:] for n in ("dev", "dev2")
-            for l in list(open("data/%s_tatoeba_500.tsv" % n, encoding="utf-8"))[1:]]
+    rows = [l.rstrip("\n").split("\t")[1:] for n in ("dev_tatoeba_500", "dev2_tatoeba_500", "dev_berita_300", "dev_wiki_300")
+            for l in list(open("data/%s.tsv" % n, encoding="utf-8"))[1:]]
     Y = [tok_en(y) for _, y in rows]
     hasil = {}
     for nama, dec, X in (("A", m.dec_a, [m.source_tokens(x) for x, _ in rows]),
