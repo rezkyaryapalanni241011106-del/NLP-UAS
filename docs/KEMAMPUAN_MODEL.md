@@ -2,7 +2,7 @@
 
 Model yang diuji: `model/model_penerjemah.pkl` (versi putaran 3, yang terpasang sekarang). Tanggal pengujian: 27 Desember 2026.
 
-Dokumen untuk versi sebelumnya ada di `versi_lama/KEMAMPUAN_MODEL.md` (model awal) dan `versi_3/KEMAMPUAN_MODEL.md` (putaran 2). Riwayat perubahannya ada di `PERBAIKAN_MODEL.md`.
+Dokumen untuk versi sebelumnya ada di `arsip/versi_lama/KEMAMPUAN_MODEL.md` (model awal) dan `arsip/versi_3/KEMAMPUAN_MODEL.md` (putaran 2). Riwayat perubahannya ada di `PERBAIKAN_MODEL.md`.
 
 ## 1. Ringkasan
 
@@ -20,7 +20,7 @@ Model menerjemahkan **satu kalimat Indonesia pendek (maksimal 15 kata)** ke baha
 | POS tagger (HMM trigram + Viterbi)                    | ICON test, 1.000 kalimat         | Akurasi **93,29%**, F1 makro 0,907         |
 | Parser (PCFG + CYK), label dari tagger                | ICON test, 608 kalimat ≤ 15 kata | F1 **78,8%**, semua kalimat mendapat pohon |
 | Uji fungsi aplikasi                                   | 35 skenario                      | 33 lulus                                   |
-| Uji antarmuka                                         | 8 pemeriksaan                    | 8 lulus                                    |
+| Uji antarmuka                                         | 11 pemeriksaan                    | 11 lulus                                   |
 
 **Angka yang mewakili kemampuan model adalah baris Tatoeba dan ALT.** Skor 97–99 berasal dari kalimat uji yang dibuat dengan templat dan kamus yang sama dengan data latih.
 
@@ -263,8 +263,8 @@ Contoh berikut dicoba di luar data uji untuk mencari kelemahan, jadi bukan ukura
 - **Kesalahan yang terdengar lancar.** Tabel frasa kadang menghilangkan kata atau memakai idiom yang tidak setia. Contohnya *"Nasi sudah menjadi bubur"* menjadi *"No use crying over spilt milk"*: maknanya sepadan, tetapi bukan terjemahan harfiah.
 - **Informasi yang tidak ada di kalimat asal.** *He/she*, *a/the*, dan kala lampau yang tidak ditandai harus ditebak.
 - **Kosakata.** 6–7% kalimat Tatoeba masih mengandung kata tak dikenal. Pada berita angkanya 25–27%, dan pada Wikipedia 36%.
-- **Hanya satu arah dan satu kalimat.** Model tidak menerjemahkan Inggris → Indonesia dan tidak memakai konteks antarkalimat.
-- **Penilaian manusia belum ada.** Lembarnya sudah dibuat ulang dengan model sekarang, tetapi kolom nilainya masih kosong: `penilaian_manusia_50.csv` (kalimat templat) dan `penilaian_manusia_nyata_50.csv` (kalimat percakapan dan berita).
+- **Satu kalimat, tanpa konteks.** Model tidak memakai konteks antarkalimat. Arah Inggris → Indonesia ditangani model terpisah yang jauh lebih sederhana dan tidak dibahas di dokumen ini; angkanya ada di `HANDOFF.md`.
+- **Penilaian manusia belum ada.** Lembarnya sudah dibuat ulang dengan model sekarang, tetapi kolom nilainya masih kosong: `penilaian/penilaian_manusia_50.csv` (kalimat templat) dan `penilaian/penilaian_manusia_nyata_50.csv` (kalimat percakapan dan berita).
 
 ## 8. Kesimpulan
 

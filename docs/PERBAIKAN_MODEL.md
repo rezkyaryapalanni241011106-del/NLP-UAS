@@ -4,9 +4,11 @@ Tanggal: 27 Desember 2026.
 
 Ada tiga putaran perbaikan:
 
-- **Putaran 1** (bagian 1–8): aturan, kamus, tagger, dan parser. Versi sebelumnya ada di `versi_lama/`.
-- **Putaran 2** (bagian A–G): fokus menaikkan BLEU. Hasil putaran 1 ada di `versi_2/`.
-- **Putaran 3** (bagian P1–P6): lima prioritas perbaikan dari `KEMAMPUAN_MODEL.md`. Hasil putaran 2 ada di `versi_3/`. **Ini versi yang terpasang sekarang.**
+- **Putaran 1** (bagian 1–8): aturan, kamus, tagger, dan parser. Versi sebelumnya ada di `arsip/versi_lama/`.
+- **Putaran 2** (bagian A–G): fokus menaikkan BLEU. Hasil putaran 1 ada di `arsip/versi_2/`.
+- **Putaran 3** (bagian P1–P6): lima prioritas perbaikan dari `KEMAMPUAN_MODEL.md`. Hasil putaran 2 ada di `arsip/versi_3/`. **Ini versi yang terpasang sekarang.**
+
+> **Struktur folder dirapikan setelah putaran 3.** Nama berkas di dokumen ini memakai lokasi lama. Sekarang `mt_*.py` ada di `src/`, skrip data dan `setel_bobot.py` di `skrip/`, lembar penilaian di `penilaian/`, `hasil_batch.tsv` di `hasil/`, dan folder `versi_*` di `arsip/`. Pada saat yang sama ditambahkan arah Inggris → Indonesia; lihat `HANDOFF.md`.
 
 # Putaran 3: prioritas perbaikan
 

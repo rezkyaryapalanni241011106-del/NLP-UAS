@@ -1,11 +1,11 @@
-# Handoff: Penerjemah Indonesia → Inggris
+# Handoff: Penerjemah Indonesia ↔ Inggris
 
 Per 27 Desember 2026. Dokumen ini untuk siapa pun yang melanjutkan proyek.
 
 ## 1. Kondisi sekarang
 
-- Aplikasi, model, notebook, dan inferensi batch berjalan. Versi terpasang adalah **putaran 3**.
-- Notebook terakhir dijalankan penuh: 50 sel kode, 0 error.
+- Aplikasi, model, notebook, dan inferensi batch berjalan. Versi terpasang adalah **putaran 3**, ditambah arah Inggris → Indonesia dan web dua arah buatan anggota kelompok.
+- Notebook terakhir dijalankan penuh: 53 sel kode, 0 error. Skornya bisa bergeser sekitar 0,1 poin antarproses latih; model yang terpasang adalah model putaran 3 semula, sesuai angka di dokumen ini.
 - **Yang menunggu orang:** penilaian manusia dan verifikasi data uji belum diisi (bagian 5).
 
 | Ukuran utama | Hasil |
@@ -15,7 +15,7 @@ Per 27 Desember 2026. Dokumen ini untuk siapa pun yang melanjutkan proyek.
 | BLEU berita ALT, 400 kalimat (sumbernya tidak pernah dilatih) | 21,6 |
 | BLEU kalimat alami buatan tangan, 45 kalimat | 70,0 |
 | Akurasi POS tagger / F1 parser | 93,29% / 78,8% |
-| Skenario aplikasi / uji antarmuka | 33 dari 35 / 8 dari 8 |
+| Skenario aplikasi / uji antarmuka | 33 dari 35 / 11 dari 11 |
 
 Rincian kemampuan ada di `KEMAMPUAN_MODEL.md`. Riwayat perubahan dan percobaan yang gagal ada di `PERBAIKAN_MODEL.md`.
 
@@ -26,15 +26,10 @@ Dari folder proyek:
 ```bash
 source .venv/bin/activate          # fish: source .venv/bin/activate.fish
 streamlit run app_penerjemah.py    # aplikasi web di http://localhost:8501
-python inferensi_batch.py data/uji_aplikasi_masukan.txt hasil_batch.tsv
+python inferensi_batch.py data/uji_aplikasi_masukan.txt hasil/hasil_batch.tsv
 ```
 
-Di komputer lain, buat lingkungan baru lalu pasang paketnya:
-
-```bash
-python -m venv .venv
-pip install nltk Sastrawi streamlit matplotlib pandas nbconvert ipykernel
-```
+Cara memasang di komputer lain ada di `README.md`.
 
 Diuji dengan Python 3.14.10. Error awal "modelnya error" ternyata karena paket di `.venv` belum terpasang, bukan karena modelnya.
 
@@ -47,22 +42,40 @@ Kalimat → tagger HMM trigram → parser PCFG/CYK → aturan transfer + kamus +
 
 | Berkas | Isi |
 |---|---|
-| `mt_core.py` | Praproses, tagger, PCFG, parser CYK, BLEU dan chrF |
-| `mt_transfer.py` | Kamus, IBM Model 1, bigram, aturan transfer, `Translator` (jalur parsing) |
-| `mt_frasa.py` | Tabel frasa, trigram, *decoder*, `VerbRepair`, `HybridTranslator` (model akhir) |
-| `mt_eval.py` | Evaluasi terjemahan dan uji skenario |
+| `src/mt_core.py` | Praproses, tagger, PCFG, parser CYK, BLEU dan chrF |
+| `src/mt_transfer.py` | Kamus, IBM Model 1, bigram, aturan transfer, `Translator` (jalur parsing) |
+| `src/mt_frasa.py` | Tabel frasa, trigram, *decoder*, `VerbRepair`, `HybridTranslator` (model akhir) |
+| `src/mt_enid.py` | Arah Inggris → Indonesia |
+| `src/mt_eval.py` | Evaluasi terjemahan dan uji skenario |
 | `app_penerjemah.py`, `inferensi_batch.py` | Aplikasi web dan baris perintah |
-| `buat_data.py` | Data templat |
-| `siapkan_tatoeba.py`, `siapkan_tatoeba_lengkap.py`, `siapkan_formal.py` | Mengunduh dan membagi data |
-| `setel_bobot.py` | Menyetel bobot tabel frasa pada data dev |
-| `Penerjemah_ID_EN_Probabilistic_Parsing.ipynb` | Melatih, mengevaluasi, dan menyimpan model |
+| `skrip/buat_data.py` | Data templat |
+| `skrip/siapkan_*.py` | Mengunduh dan membagi data |
+| `skrip/setel_bobot.py` | Menyetel bobot tabel frasa pada data dev |
+| `skrip/latih_enid.py`, `skrip/evaluasi_dua_arah.py` | Melatih arah Inggris → Indonesia dan mengukur kedua arah |
+| `skrip/buat_kamus_besar.py` | Membuat `data/kamus_besar.tsv` dari WordNet Bahasa |
+| `skrip/samakan_notebook.py` | Menyalin isi berkas ke sel `%%writefile` notebook |
+| `Penerjemah_ID_EN_Probabilistic_Parsing.ipynb` | Melatih, mengevaluasi, dan menyimpan kedua model |
+
+### Arah Inggris → Indonesia
+
+Kalimat Inggris → HMM dan PCFG dari Penn Treebank → aturan transfer → kamus inti yang dibalik + IBM Model 1 + bigram Indonesia. Kata di luar kamus inti dicari di kamus besar WordNet. Arah ini **belum memakai tabel frasa**.
+
+| Data (BLEU) | Model asli | Dilatih ulang dengan kamus putaran 3 (terpasang) |
+|---|---:|---:|
+| Templat, 200 kalimat | 82,7 | 81,2 |
+| Tatoeba dev, 500 | 7,9 | 10,3 |
+| Tatoeba dev kedua, 500 | 12,5 | 15,2 |
+| Berita dev, 300 | 4,8 | 6,4 |
+| Tatoeba uji lama, 500 | – | 10,7 |
+
+Kamus besar **sengaja tidak dipakai untuk Indonesia → Inggris**. Pada data dev, kata tak dikenal berkurang tetapi BLEU sedikit turun (47,9 → 47,5 pada Tatoeba dev kedua, 14,7 → 14,3 pada berita).
 
 ## 4. Mengubah atau melatih ulang
 
-> **Notebook menulis ulang berkas `.py`** dan `data/kamus_tambahan.tsv` lewat sel `%%writefile`. Setiap perubahan pada berkas itu harus disalin juga ke sel notebook. Kalau tidak, perubahannya hilang saat notebook dijalankan.
+> **Notebook menulis ulang berkas `.py`** dan `data/kamus_tambahan.tsv` lewat sel `%%writefile`. Setelah mengubah berkas itu, jalankan `python skrip/samakan_notebook.py`. Kalau tidak, perubahannya hilang saat notebook dijalankan.
 
-1. Ubah kode atau kamus, lalu samakan sel notebook yang bersangkutan.
-2. Jalankan notebook dari awal sampai akhir. Terakhir butuh sekitar 13 menit. Model dan `hasil_batch.tsv` diperbarui otomatis.
+1. Ubah kode atau kamus, lalu jalankan `python skrip/samakan_notebook.py`.
+2. Jalankan notebook dari awal sampai akhir. Terakhir butuh sekitar 13 menit. Kedua model dan `hasil/hasil_batch.tsv` diperbarui otomatis.
 3. Cek bagian "Ringkasan" di akhir notebook.
 
 Catatan:
@@ -70,14 +83,14 @@ Catatan:
 - **Penn Treebank:** NLTK bisa menolak berkas di `data/nltk_data` karena izinnya terbuka untuk akun lain. Notebook akan mengunduh ulang, jadi perlu internet. Alternatifnya, jalankan `chmod -R go-w data/nltk_data`.
 - **Skrip data tidak perlu dijalankan** karena semua datanya sudah ada. `siapkan_tatoeba_lengkap.py` mengunduh ekspor terbaru, sehingga pembagian datanya bisa berubah dan skor lama tidak lagi sebanding.
 - **`siapkan_formal.py`** memakai model untuk menyaring data. Data sekarang disaring dengan model putaran 2, jadi untuk mengulanginya persis:
-  `python siapkan_formal.py data/asli/unduhan_formal versi_3/model/model_penerjemah.pkl`
+  `python skrip/siapkan_formal.py data/asli/unduhan_formal arsip/versi_3/model/model_penerjemah.pkl`
 - **`setel_bobot.py`** menimpa `data/bobot_frasa.json`. Bobot sekarang dihasilkan skrip percobaan dengan metode yang sama. `setel_bobot.py` sendiri baru diuji pada data kecil, jadi simpan salinan bobot lama sebelum menjalankannya.
 
 ## 5. Pekerjaan berikutnya
 
 **Oleh anggota kelompok:**
 
-1. Isi `penilaian_manusia_50.csv` (kalimat templat, sesuai proposal) dan `penilaian_manusia_nyata_50.csv` (30 kalimat percakapan, 20 kalimat berita). Lembar yang sudah berisi nilai tidak akan ditimpa notebook.
+1. Isi `penilaian/penilaian_manusia_50.csv` (kalimat templat, sesuai proposal) dan `penilaian/penilaian_manusia_nyata_50.csv` (30 kalimat percakapan, 20 kalimat berita). Lembar yang sudah berisi nilai tidak akan ditimpa notebook.
 2. Isi `data/pembagian_verifikasi.csv`, yaitu verifikasi 200 kalimat uji.
 3. Periksa `data/kamus_tambahan.tsv`. Artinya ditulis oleh Claude dan belum diperiksa orang.
 
@@ -87,6 +100,7 @@ Catatan:
 2. Kata bantu yang hilang: *"The book I bought yesterday been lost"*.
 3. Kosakata berita, misalnya "meresmikan" dan "skripsi".
 4. Kata isi yang hilang: *"Saya melihat tanda di sana"* → *"I saw the there"*. Perbaikan di putaran 3 belum terukur hasilnya.
+5. Arah Inggris → Indonesia: kata bantu dan kata tanya masih sering salah (*"How many languages are spoken in Malta?"*). Tabel frasa seperti arah sebaliknya kemungkinan paling membantu.
 
 ## 6. Aturan evaluasi
 
@@ -103,19 +117,22 @@ Catatan:
 - BLEU 97–99 hanya berlaku untuk kalimat templat yang mirip data latih.
 - Dua skenario yang gagal adalah S03 (*He bought a new car*) dan S05 (*The child plays ball*). Terjemahannya wajar tetapi berbeda dari jawaban harapan, dan jawaban harapannya sengaja tidak diubah.
 
-## 8. Versi lama dan penyimpanan
+## 8. Versi lama, git, dan penyimpanan
 
-| Folder | Isi | BLEU uji baru |
-|---|---|---:|
-| `versi_lama/` | Model awal | 8,6 |
-| `versi_2/` | Hasil putaran 1 | 21,1 |
-| `versi_3/` | Hasil putaran 2 | 42,3 |
+| Tag git | Salinan lokal | Isi | BLEU uji baru |
+|---|---|---|---:|
+| `versi-awal` | `arsip/versi_lama/` | Model awal | 8,6 |
+| `putaran-1` | `arsip/versi_2/` | Hasil putaran 1 | 21,1 |
+| `putaran-2` | `arsip/versi_3/` | Hasil putaran 2 | 42,3 |
+| `putaran-3` | – | Hasil putaran 3, sebelum folder dirapikan | 45,1 |
 
 - **Perhatikan penomorannya:** folder `versi_N` berisi hasil putaran sebelum N.
-- Ketiganya bisa langsung dijalankan, misalnya `python versi_3/inferensi_batch.py masukan.txt`. Untuk kembali ke versi lama, salin berkas `.py`, notebook, dan modelnya ke folder utama. Data latih yang diganti tidak semuanya ikut diarsipkan.
-- Proyek ini **belum memakai git**. Model berukuran 119 MB, melebihi batas 100 MB per berkas di GitHub, jadi perlu Git LFS atau dibagikan terpisah.
+- Commit untuk versi lama dibuat belakangan dari folder arsip, jadi tanggal commit bukan tanggal pengerjaannya. Kode anggota kelompok ada di cabang `dua-arah`.
+- **Model tidak masuk git.** Ukurannya 119 MB, melebihi batas 100 MB per berkas di GitHub, jadi dibagikan terpisah. Model versi lama hanya ada di `arsip/`, jangan dihapus kalau masih dibutuhkan.
+- Ketiga arsip bisa langsung dijalankan, misalnya `python arsip/versi_3/inferensi_batch.py masukan.txt`.
+- `arsip/paket_teman_2026-12-27/` adalah paket asli dari anggota kelompok. Isinya sudah digabungkan.
 - Model berformat pickle. Buka hanya berkas model dari sumber yang dipercaya.
 
 ## 9. Sumber data
 
-ICON, sampel Penn Treebank (NLTK), Tatoeba (CC BY 2.0 FR), GlobalVoices v2018q4 dan wikimedia v20230407 (CC BY-SA 4.0) melalui OPUS, serta Asian Language Treebank dari NICT (CC BY 4.0). Untuk OPUS, sitasi J. Tiedemann (2012), LREC.
+ICON, sampel Penn Treebank (NLTK), WordNet Bahasa (OMW 1.4; lisensi di `data/LICENSE_wordnet_bahasa.txt`) dan Princeton WordNet 3.0, Tatoeba (CC BY 2.0 FR), GlobalVoices v2018q4 dan wikimedia v20230407 (CC BY-SA 4.0) melalui OPUS, serta Asian Language Treebank dari NICT (CC BY 4.0). Untuk OPUS, sitasi J. Tiedemann (2012), LREC.
