@@ -1,86 +1,118 @@
 # Kemampuan Model Penerjemah Indonesia → Inggris
 
-> **Catatan:** dokumen ini mengukur versi sebelum perbaikan (`versi_lama/`). Hasil versi terbaru ada di `PERBAIKAN_MODEL.md`.
+Model yang diuji: `model/model_penerjemah.pkl` (versi putaran 2, yang terpasang sekarang). Tanggal pengujian: 27 Desember 2026.
 
-Model yang diuji: `versi_lama/model/model_penerjemah.pkl`. Tanggal pengujian: 27 Desember 2026.
+Dokumen untuk model awal ada di `versi_lama/KEMAMPUAN_MODEL.md`. Riwayat perubahannya ada di `PERBAIKAN_MODEL.md`.
 
 ## 1. Ringkasan
 
-Model menerjemahkan **satu kalimat Indonesia sederhana (maksimal 15 kata)** ke bahasa Inggris. Hasilnya sangat baik untuk kalimat yang polanya mirip data latih, cukup baik untuk kalimat alami sederhana, dan lemah untuk kalimat tanya, sapaan, serta kata di luar kamus.
+Model menerjemahkan **satu kalimat Indonesia pendek (maksimal 15 kata)** ke bahasa Inggris. Hasilnya sering tepat untuk kalimat percakapan sehari-hari, termasuk pertanyaan, perintah, dan sapaan. Hasilnya masih lemah untuk kalimat bergaya berita, bahasa gaul, dan kata di luar kosakata.
 
 | Komponen | Data uji | Hasil utama |
 |---|---|---|
-| POS tagger (HMM + Viterbi) | ICON test, 1.000 kalimat | Akurasi **92,05%**, F1 makro 0,897 |
-| Parser (PCFG + CYK), label dari tagger | ICON test, 608 kalimat ≤ 15 kata | F1 **76,3%**, cakupan 99,7% |
-| Terjemahan, kalimat templat | 200 dan 300 kalimat | BLEU **99,0** dan **99,1** |
-| Terjemahan, kalimat alami | 45 kalimat | BLEU **81,2**, 31 dari 45 sama persis dengan acuan |
-| Uji fungsi aplikasi | 35 skenario | 35 lulus |
+| **Terjemahan, kalimat nyata** | Tatoeba, 1.000 kalimat uji baru | BLEU **42,3**, chrF 66,9 |
+| **Terjemahan, kalimat nyata** | Tatoeba, 500 kalimat uji lama | BLEU **31,4**, chrF 58,8 |
+| Terjemahan, kalimat alami buatan tangan | 45 kalimat | BLEU 73,2, 25 dari 45 sama persis |
+| Terjemahan, kalimat templat | 200 dan 300 kalimat | BLEU 99,0 dan 97,5 |
+| POS tagger (HMM trigram + Viterbi) | ICON test, 1.000 kalimat | Akurasi **93,29%**, F1 makro 0,907 |
+| Parser (PCFG + CYK), label dari tagger | ICON test, 608 kalimat ≤ 15 kata | F1 **78,8%**, semua kalimat mendapat pohon |
+| Uji fungsi aplikasi | 35 skenario | 33 lulus |
+| Uji antarmuka | 8 pemeriksaan | 8 lulus |
 
-Skor 99 berasal dari kalimat uji yang dibuat dengan templat dan kamus yang sama dengan data latih. **BLEU 81,2 lebih mewakili kemampuan sebenarnya**, tetapi hanya dihitung dari 45 kalimat dengan acuan buatan pembuat notebook.
+**Angka yang mewakili kemampuan model adalah dua baris Tatoeba.** Skor 97–99 berasal dari kalimat uji yang dibuat dengan templat dan kamus yang sama dengan data latih.
 
-## 2. Yang sudah bisa dilakukan
+## 2. Cara kerja singkat
+
+1. Kalimat diberi label kelas kata oleh tagger, lalu diurai menjadi pohon sintaksis oleh parser.
+2. Aturan transfer, kamus, IBM Model 1, dan bigram membentuk terjemahan dari pohon itu (**jalur parsing**).
+3. Jika kalimat berpola inti, yaitu mirip korpus templat, hasil jalur parsing langsung dipakai.
+4. Jika tidak, hasil parsing digabung dengan dua tabel frasa dan model bahasa trigram, lalu dipilih kandidat terbaik (**jalur gabungan**).
+
+| Data uji | Jalur parsing | Jalur gabungan |
+|---|---:|---:|
+| Tatoeba uji baru, 1.000 | 102 | 898 |
+| Tatoeba uji lama, 500 | 34 | 466 |
+| Alami, 45 | 27 | 18 |
+| Uji buta templat, 300 | 296 | 4 |
+| Templat, 200 | 200 | 0 |
+
+Kosakatanya: 1.958 kata kunci kamus (200 di antaranya ungkapan multikata), serta sekitar 149.000 frasa Indonesia yang dipelajari dari 22.524 pasang kalimat Tatoeba dan 3.000 pasang templat.
+
+## 3. Yang sudah bisa dilakukan
 
 | Kemampuan | Masukan | Keluaran |
 |---|---|---|
 | Urutan nomina + adjektiva | Saya membeli buku merah. | I buy a red book. |
 | Kepemilikan | Buku saya merah. | My book is red. |
 | Kala lampau | Kemarin kami menonton film. | Yesterday we watched a movie. |
-| Kala depan dan negasi | Mereka tidak akan datang besok. | They will not come tomorrow. |
-| Sedang berlangsung | Dia sedang membaca koran di perpustakaan. | He is reading the newspaper in the library. |
+| Kala depan dan negasi | Mereka tidak akan datang besok. | They won't come tomorrow. |
+| Sedang berlangsung | Dia sedang membaca koran di perpustakaan. | He is reading a newspaper in the library. |
 | Kalimat pasif | Kemarin rumah itu dibangun oleh ayah saya. | Yesterday that house was built by my father. |
+| Pertanyaan | Di mana kamu tinggal? | Where do you live? |
+| Perintah | Tolong buka jendelanya. | Please open the window. |
+| Larangan | Jangan lupa membawa payung. | Don't forget to bring an umbrella. |
+| Ajakan | Ayo kita makan malam bersama. | Let's have dinner together. |
+| Sapaan | Selamat pagi. | Good morning. |
+| Perbandingan | Rumah ini lebih besar daripada rumah saya. | This house is bigger than my house. |
+| Keberadaan | Ada tiga kucing di dapur. | There are three cats in the kitchen. |
+| Klausa relatif | Buku yang saya beli kemarin hilang. | The book I bought yesterday disappeared. |
+| Kalimat majemuk | Kalau besok hujan, kita tidak jadi pergi. | If it rains tomorrow, we won't be going. |
 
-Aplikasi juga menampilkan label kelas kata dan pohon sintaksis, serta memberi peringatan untuk masukan kosong, kata tidak dikenal, dan kalimat lebih dari 15 kata.
+Aplikasi juga menampilkan label kelas kata, pohon sintaksis, dan jalur yang dipakai. Ada peringatan untuk masukan kosong, kata tidak dikenal, dan kalimat lebih dari 15 kata.
 
-## 3. Confusion matrix POS tagger
+Pada kelima data uji, waktu proses rata-rata per set adalah 3–42 ms per kalimat, dan yang paling lama 254 ms. Target proposal adalah 2 detik.
 
-Confusion matrix dibuat untuk POS tagger karena komponen ini melakukan klasifikasi (24 label). Terjemahan menghasilkan kalimat, bukan kelas, sehingga dinilai dengan BLEU, chrF, dan kategori kesalahan (bagian 5).
+## 4. Confusion matrix POS tagger
+
+Confusion matrix dibuat untuk POS tagger karena komponen ini melakukan klasifikasi (24 label). Terjemahan menghasilkan kalimat, bukan kelas, sehingga dinilai dengan BLEU, chrF, dan kategori kesalahan (bagian 6).
 
 Baris adalah label acuan, kolom adalah label tebakan. Angka tebal di diagonal adalah tebakan benar, dan `·` berarti nol.
 
-| Acuan ↓ / Tebakan → |      NNO |      PUN |      NNP |      PPO |     VBI |     ADV |     ADJ |     VBT |     NUM |     CCN |     ART |     VBP |     PRR |    TAME |     CSN |     PRN |     PRK |     KUA |     NEG |    VBL |    SYM |    PAR |    PRI |   INT | Total |
-| ------------------- | -------: | -------: | -------: | -------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | ------: | -----: | -----: | -----: | -----: | ----: | ----: |
-| **NNO**             | **3952** |        3 |      251 |       24 |      25 |      16 |      33 |       1 |       3 |       5 |       2 |       4 |       · |       · |       2 |       · |       · |       1 |       · |      · |      3 |      · |      5 |     · |  4330 |
-| **PUN**             |        · | **2786** |        · |        · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |      · |      · |      · |      · |     · |  2786 |
-| **NNP**             |      220 |       12 | **2458** |        1 |       3 |       3 |      13 |       1 |      24 |       · |       1 |       · |       2 |       · |       · |       1 |       · |       · |       1 |      · |      · |      · |      · |     · |  2740 |
-| **PPO**             |        8 |        · |        · | **1334** |       3 |       1 |       6 |       · |       · |       3 |       · |       1 |       · |       · |      37 |       · |       · |       · |       · |      · |      · |      1 |      · |     1 |  1395 |
-| **VBI**             |       24 |        5 |        4 |        6 | **766** |       6 |       6 |      44 |       · |       · |       · |      16 |       · |       3 |       · |       1 |       · |       · |       · |      · |      · |      · |      · |     1 |   882 |
-| **ADV**             |       15 |        · |        3 |        3 |       6 | **626** |      32 |       · |       1 |      13 |       · |       1 |       · |       2 |       5 |       1 |       · |       · |       · |      · |      1 |      · |      1 |     · |   710 |
-| **ADJ**             |       61 |        · |       18 |       10 |      12 |      26 | **499** |       1 |      10 |       1 |       2 |       3 |       · |       · |       · |       · |       · |       8 |       · |      · |      · |      1 |      · |     · |   652 |
-| **VBT**             |        7 |        · |        · |        4 |      44 |       1 |       1 | **577** |       · |       · |       · |       1 |       · |       · |       · |       · |       · |       · |       · |      · |      · |      · |      · |     · |   635 |
-| **NUM**             |        3 |        · |       16 |        · |       · |       1 |       3 |       · | **512** |       · |       · |       · |       · |       · |       · |       · |       · |       9 |       · |      · |      · |      · |      · |     · |   544 |
-| **CCN**             |        2 |        · |        · |       16 |       2 |       8 |       2 |       · |       · | **462** |      16 |       · |       · |       · |      17 |       7 |       · |       · |       3 |      · |      · |      · |      · |     · |   535 |
-| **ART**             |        · |        · |        2 |        · |       · |       · |       2 |       · |       · |       4 | **415** |       · |       · |       · |       · |       1 |      66 |       · |       · |      · |      · |      · |      · |     · |   490 |
-| **VBP**             |        · |        2 |        · |        4 |       1 |       · |       4 |       · |       · |       1 |       · | **462** |       · |       · |       · |       · |       · |       · |       · |      · |      · |      · |      · |     1 |   475 |
-| **PRR**             |        3 |        · |        · |        · |       · |       · |       · |       · |       · |       · |       · |       · | **373** |       · |       · |       · |       · |       · |       · |      · |      · |      · |      · |     · |   376 |
-| **TAME**            |        · |        · |        · |        1 |       2 |       3 |       1 |       1 |       · |       · |       · |       · |       · | **300** |       · |       · |       · |       · |       · |      · |      · |      · |      · |     · |   308 |
-| **CSN**             |        3 |        · |        · |       29 |       · |       1 |       · |       · |       · |       5 |       · |       · |       · |       · | **260** |       1 |       · |       · |       · |      · |      · |      · |      · |     · |   299 |
-| **PRN**             |        · |        · |        1 |        · |       · |       · |       · |       · |       · |       · |      13 |       · |       · |       · |       · | **197** |       · |       · |       · |      · |      · |      · |      · |     · |   211 |
-| **PRK**             |        · |        · |        · |        · |       · |       · |       · |       · |       · |       · |      21 |       · |       · |       · |       · |       · | **147** |       · |       · |      · |      · |      · |      · |     · |   168 |
-| **KUA**             |        · |        · |        · |        · |       · |       4 |       3 |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · | **150** |       · |      · |      · |      · |      · |     · |   157 |
-| **NEG**             |        · |        · |        · |        · |       · |       · |       · |       · |       · |       3 |       · |       · |       · |       1 |       · |       · |       · |       · | **149** |      · |      · |      · |      · |     · |   153 |
-| **VBL**             |        · |        · |        · |        · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · | **80** |      · |      · |      · |     · |    80 |
-| **SYM**             |        · |        1 |        · |        · |       · |       · |       · |       · |       2 |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |      · | **44** |      · |      · |     · |    47 |
-| **PAR**             |        · |        · |        · |        · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |      · |      · | **28** |      · |     · |    28 |
-| **PRI**             |        3 |        · |        · |        1 |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       2 |       · |       · |       · |      · |      · |      · | **15** |     · |    21 |
-| **INT**             |        · |        · |        1 |        1 |       1 |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |       · |      · |      · |      · |      · | **5** |     8 |
-| **Total tebakan**   |     4301 |     2809 |     2754 |     1434 |     865 |     696 |     605 |     625 |     552 |     497 |     470 |     488 |     375 |     306 |     321 |     211 |     213 |     168 |     153 |     80 |     48 |     30 |     21 |     8 | 18030 |
+| Acuan ↓ / Tebakan → | NNO | PUN | NNP | PPO | VBI | ADV | ADJ | VBT | NUM | CCN | ART | VBP | PRR | TAME | CSN | PRN | PRK | KUA | NEG | VBL | SYM | PAR | PRI | INT | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **NNO** | **3963** | · | 236 | 24 | 22 | 15 | 42 | 1 | 4 | 2 | 1 | 1 | 1 | 1 | 3 | 2 | · | 3 | · | · | 3 | · | 6 | · | 4330 |
+| **PUN** | · | **2786** | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 2786 |
+| **NNP** | 111 | · | **2580** | · | 1 | 1 | 12 | 1 | 28 | 3 | 1 | · | · | · | · | 1 | · | · | 1 | · | · | · | · | · | 2740 |
+| **PPO** | 4 | · | 1 | **1349** | 3 | · | 3 | · | · | 1 | · | 1 | · | 1 | 31 | · | · | · | · | · | · | 1 | · | · | 1395 |
+| **VBI** | 25 | · | 2 | 5 | **759** | 7 | 6 | 57 | · | · | · | 13 | · | 4 | 1 | 1 | · | 1 | · | · | · | · | · | 1 | 882 |
+| **ADV** | 11 | · | 3 | 2 | 5 | **625** | 40 | · | · | 6 | · | 1 | · | 1 | 9 | 3 | · | 3 | · | · | · | · | 1 | · | 710 |
+| **ADJ** | 57 | · | 10 | 11 | 14 | 25 | **503** | 2 | 9 | 1 | 2 | 1 | 1 | · | 2 | · | · | 11 | 1 | · | · | 2 | · | · | 652 |
+| **VBT** | 10 | · | · | 1 | 36 | · | 1 | **587** | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | 635 |
+| **NUM** | 1 | · | 4 | · | · | 1 | 5 | · | **520** | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | · | 544 |
+| **CCN** | 1 | · | 2 | 7 | · | 8 | 1 | · | · | **487** | 5 | · | · | · | 15 | 6 | · | · | 3 | · | · | · | · | · | 535 |
+| **ART** | · | · | 2 | · | · | · | 2 | · | · | 1 | **430** | · | · | · | · | 1 | 54 | · | · | · | · | · | · | · | 490 |
+| **VBP** | 2 | · | · | 2 | · | 1 | 4 | · | · | · | · | **465** | · | · | · | · | · | · | · | · | · | · | · | 1 | 475 |
+| **PRR** | 3 | · | · | · | · | · | · | · | · | · | · | · | **373** | · | · | · | · | · | · | · | · | · | · | · | 376 |
+| **TAME** | 1 | · | · | · | · | 4 | 1 | 1 | · | · | · | · | · | **301** | · | · | · | · | · | · | · | · | · | · | 308 |
+| **CSN** | 2 | · | · | 28 | · | 4 | · | · | · | 3 | · | · | · | · | **260** | 2 | · | · | · | · | · | · | · | · | 299 |
+| **PRN** | · | · | · | · | · | · | · | · | · | · | 11 | · | · | · | · | **200** | · | · | · | · | · | · | · | · | 211 |
+| **PRK** | · | · | · | · | · | · | · | · | · | · | 13 | · | · | · | · | · | **155** | · | · | · | · | · | · | · | 168 |
+| **KUA** | · | · | · | · | · | 3 | 2 | · | · | · | · | · | · | · | · | · | · | **152** | · | · | · | · | · | · | 157 |
+| **NEG** | · | · | · | · | · | · | · | · | · | 1 | · | · | · | 1 | · | · | · | · | **151** | · | · | · | · | · | 153 |
+| **VBL** | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | **80** | · | · | · | · | 80 |
+| **SYM** | · | 1 | 2 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | **44** | · | · | · | 47 |
+| **PAR** | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | **28** | · | · | 28 |
+| **PRI** | 1 | · | · | 1 | · | 1 | · | · | · | · | · | · | · | · | · | 1 | · | · | · | · | · | · | **17** | · | 21 |
+| **INT** | · | · | 2 | · | 1 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | **5** | 8 |
+| **Total tebakan** | 4192 | 2787 | 2844 | 1430 | 841 | 695 | 622 | 649 | 561 | 505 | 463 | 482 | 375 | 309 | 321 | 217 | 209 | 183 | 156 | 80 | 47 | 31 | 24 | 7 | 18030 |
 
-**Akurasi = 16.597 / 18.030 = 92,05%** (1.433 token salah).
+**Akurasi = 16.820 / 18.030 = 93,29%** (1.210 token salah).
 
 ### Kesalahan yang paling sering
 
 | Pasangan label | Rincian | Jumlah | Bagian dari semua kesalahan |
 |---|---|---:|---:|
-| Nomina ↔ nama diri | NNO→NNP 251, NNP→NNO 220 | 471 | 32,9% |
-| Adjektiva ↔ nomina | ADJ→NNO 61, NNO→ADJ 33 | 94 | 6,6% |
-| Verba transitif ↔ intransitif | VBT→VBI 44, VBI→VBT 44 | 88 | 6,1% |
-| Artikel ↔ klitika | ART→PRK 66, PRK→ART 21 | 87 | 6,1% |
-| Preposisi ↔ konjungsi subordinatif | PPO→CSN 37, CSN→PPO 29 | 66 | 4,6% |
+| Nomina ↔ nama diri | NNO→NNP 236, NNP→NNO 111 | 347 | 28,7% |
+| Adjektiva ↔ nomina | ADJ→NNO 57, NNO→ADJ 42 | 99 | 8,2% |
+| Verba transitif ↔ intransitif | VBI→VBT 57, VBT→VBI 36 | 93 | 7,7% |
+| Artikel ↔ klitika | ART→PRK 54, PRK→ART 13 | 67 | 5,5% |
+| Adjektiva ↔ adverbia | ADV→ADJ 40, ADJ→ADV 25 | 65 | 5,4% |
+| Preposisi ↔ konjungsi subordinatif | PPO→CSN 31, CSN→PPO 28 | 59 | 4,9% |
 
-- Sepertiga kesalahan adalah tertukarnya nomina dan nama diri.
-- Adjektiva termasuk lemah (recall 0,765). Bila adjektiva dianggap nomina, urutan kata bahasa Inggrisnya bisa ikut salah.
-- Akurasi untuk kata yang ada di data latih 92,7%, sedangkan untuk kata baru 80,4% (711 dari 884).
-- Semua token berlabel benar pada 352 dari 1.000 kalimat.
+- Tertukarnya nomina dan nama diri tetap menjadi kesalahan terbesar.
+- Adjektiva termasuk lemah (recall 0,771). Bila adjektiva dianggap nomina, urutan kata di jalur parsing bisa ikut salah.
+- Akurasi untuk kata yang ada di data latih 93,8%, sedangkan untuk kata baru 82,9% (733 dari 884).
+- Semua token berlabel benar pada 383 dari 1.000 kalimat.
 
 ### Precision, recall, dan F1 per label
 
@@ -88,32 +120,32 @@ TP = benar, FP = salah ditebak sebagai label ini, FN = label ini yang terlewat.
 
 | Label | Jumlah | TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| NNO | 4330 | 3952 | 349 | 378 | 0,919 | 0,913 | 0,916 |
-| PUN | 2786 | 2786 | 23 | 0 | 0,992 | 1,000 | 0,996 |
-| NNP | 2740 | 2458 | 296 | 282 | 0,893 | 0,897 | 0,895 |
-| PPO | 1395 | 1334 | 100 | 61 | 0,930 | 0,956 | 0,943 |
-| VBI | 882 | 766 | 99 | 116 | 0,886 | 0,868 | 0,877 |
-| ADV | 710 | 626 | 70 | 84 | 0,899 | 0,882 | 0,890 |
-| ADJ | 652 | 499 | 106 | 153 | 0,825 | 0,765 | 0,794 |
-| VBT | 635 | 577 | 48 | 58 | 0,923 | 0,909 | 0,916 |
-| NUM | 544 | 512 | 40 | 32 | 0,928 | 0,941 | 0,934 |
-| CCN | 535 | 462 | 35 | 73 | 0,930 | 0,864 | 0,895 |
-| ART | 490 | 415 | 55 | 75 | 0,883 | 0,847 | 0,865 |
-| VBP | 475 | 462 | 26 | 13 | 0,947 | 0,973 | 0,960 |
+| NNO | 4330 | 3963 | 229 | 367 | 0,945 | 0,915 | 0,930 |
+| PUN | 2786 | 2786 | 1 | 0 | 1,000 | 1,000 | 1,000 |
+| NNP | 2740 | 2580 | 264 | 160 | 0,907 | 0,942 | 0,924 |
+| PPO | 1395 | 1349 | 81 | 46 | 0,943 | 0,967 | 0,955 |
+| VBI | 882 | 759 | 82 | 123 | 0,902 | 0,861 | 0,881 |
+| ADV | 710 | 625 | 70 | 85 | 0,899 | 0,880 | 0,890 |
+| ADJ | 652 | 503 | 119 | 149 | 0,809 | 0,771 | 0,790 |
+| VBT | 635 | 587 | 62 | 48 | 0,904 | 0,924 | 0,914 |
+| NUM | 544 | 520 | 41 | 24 | 0,927 | 0,956 | 0,941 |
+| CCN | 535 | 487 | 18 | 48 | 0,964 | 0,910 | 0,937 |
+| ART | 490 | 430 | 33 | 60 | 0,929 | 0,878 | 0,902 |
+| VBP | 475 | 465 | 17 | 10 | 0,965 | 0,979 | 0,972 |
 | PRR | 376 | 373 | 2 | 3 | 0,995 | 0,992 | 0,993 |
-| TAME | 308 | 300 | 6 | 8 | 0,980 | 0,974 | 0,977 |
+| TAME | 308 | 301 | 8 | 7 | 0,974 | 0,977 | 0,976 |
 | CSN | 299 | 260 | 61 | 39 | 0,810 | 0,870 | 0,839 |
-| PRN | 211 | 197 | 14 | 14 | 0,934 | 0,934 | 0,934 |
-| PRK | 168 | 147 | 66 | 21 | 0,690 | 0,875 | 0,772 |
-| KUA | 157 | 150 | 18 | 7 | 0,893 | 0,955 | 0,923 |
-| NEG | 153 | 149 | 4 | 4 | 0,974 | 0,974 | 0,974 |
+| PRN | 211 | 200 | 17 | 11 | 0,922 | 0,948 | 0,935 |
+| PRK | 168 | 155 | 54 | 13 | 0,742 | 0,923 | 0,822 |
+| KUA | 157 | 152 | 31 | 5 | 0,831 | 0,968 | 0,894 |
+| NEG | 153 | 151 | 5 | 2 | 0,968 | 0,987 | 0,977 |
 | VBL | 80 | 80 | 0 | 0 | 1,000 | 1,000 | 1,000 |
-| SYM | 47 | 44 | 4 | 3 | 0,917 | 0,936 | 0,926 |
-| PAR | 28 | 28 | 2 | 0 | 0,933 | 1,000 | 0,966 |
-| PRI | 21 | 15 | 6 | 6 | 0,714 | 0,714 | 0,714 |
-| INT | 8 | 5 | 3 | 3 | 0,625 | 0,625 | 0,625 |
-| **Rata-rata makro** | | | | | **0,892** | **0,903** | **0,897** |
-| **Rata-rata berbobot** | 18030 | 16597 | 1433 | 1433 | **0,921** | **0,921** | **0,920** |
+| SYM | 47 | 44 | 3 | 3 | 0,936 | 0,936 | 0,936 |
+| PAR | 28 | 28 | 3 | 0 | 0,903 | 1,000 | 0,949 |
+| PRI | 21 | 17 | 7 | 4 | 0,708 | 0,810 | 0,756 |
+| INT | 8 | 5 | 2 | 3 | 0,714 | 0,625 | 0,667 |
+| **Rata-rata makro** | | | | | **0,900** | **0,917** | **0,907** |
+| **Rata-rata berbobot** | 18030 | 16820 | 1210 | 1210 | **0,934** | **0,933** | **0,933** |
 
 Skor PRI dan INT kurang stabil karena contohnya sedikit (21 dan 8 token).
 
@@ -124,68 +156,105 @@ NNO nomina, PUN tanda baca, NNP nama diri, PPO preposisi, VBI verba intransitif,
 
 </details>
 
-## 4. Kemampuan parser
+## 5. Kemampuan parser
 
 Pengujian memakai 608 kalimat ICON berisi maksimal 15 kata. TP, FP, dan FN dihitung per konstituen.
 
 | Kondisi | TP | FP | FN | Precision | Recall | F1 | Dapat pohon | Pohon sama persis |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Label kelas kata asli | 4197 | 904 | 1078 | 0,823 | 0,796 | 0,809 | 607 (99,8%) | 202 (33,2%) |
-| Label dari tagger (kondisi nyata) | 3992 | 1191 | 1283 | 0,770 | 0,757 | 0,763 | 606 (99,7%) | 161 (26,5%) |
+| Label kelas kata asli | 4337 | 906 | 938 | 0,827 | 0,822 | 0,825 | 608 (100%) | 222 (36,5%) |
+| Label dari tagger (kondisi nyata) | 4156 | 1119 | 1119 | 0,788 | 0,788 | 0,788 | 608 (100%) | 183 (30,1%) |
 
-Kesalahan tagger menurunkan F1 parser sebesar 4,6 poin. Parser hampir selalu menemukan pohon, tetapi hanya sekitar seperempatnya yang sama persis dengan acuan.
+Kesalahan tagger menurunkan F1 parser sebesar 3,7 poin. Parser selalu menemukan pohon, tetapi hanya sekitar sepertiganya yang sama persis dengan acuan.
 
-## 5. Kemampuan terjemahan
+## 6. Kemampuan terjemahan
 
-*Baseline* adalah terjemahan kata per kata tanpa parsing.
+*Baseline* adalah terjemahan kata per kata tanpa parsing. *Parsing saja* adalah hasil sebelum digabung dengan tabel frasa.
 
 | Data uji | Metode | F1 kata | BLEU | chrF | Sama persis |
 |---|---|---:|---:|---:|---:|
-| Templat, 200 kalimat | Baseline | 0,620 | 10,1 | 57,1 | 4,0% |
-| | **Model** | **0,997** | **99,0** | **99,5** | **98,0%** |
-| Uji buta (templat), 300 kalimat | Baseline | 0,637 | 9,3 | 58,2 | 4,7% |
-| | **Model** | **0,998** | **99,1** | **99,7** | **98,3%** |
+| **Tatoeba uji baru, 1.000 kalimat** | Baseline | 0,399 | 6,3 | 38,6 | 0,7% |
+| | Parsing saja | 0,543 | 21,9 | 54,6 | 8,8% |
+| | **Model akhir** | **0,672** | **42,3** | **66,9** | **24,1%** |
+| **Tatoeba uji lama, 500 kalimat** | Baseline | 0,364 | 5,9 | 35,7 | 1,0% |
+| | Parsing saja | 0,478 | 16,4 | 48,7 | 4,8% |
+| | **Model akhir** | **0,594** | **31,4** | **58,8** | **14,4%** |
 | Alami, 45 kalimat | Baseline | 0,645 | 19,3 | 59,9 | 2,2% |
-| | **Model** | **0,933** | **81,2** | **93,8** | **68,9%** |
+| | Parsing saja | **0,932** | **78,7** | **93,6** | **66,7%** |
+| | Model akhir | 0,878 | 73,2 | 88,5 | 55,6% |
+| Uji buta (templat), 300 kalimat | Baseline | 0,637 | 9,3 | 58,2 | 4,7% |
+| | Parsing saja | **0,994** | **97,8** | **99,3** | **96,7%** |
+| | Model akhir | 0,992 | 97,5 | 99,1 | 95,7% |
+| Templat, 200 kalimat | Baseline | 0,620 | 10,1 | 57,1 | 4,0% |
+| | Parsing saja | 0,997 | 99,0 | 99,6 | 98,0% |
+| | Model akhir | 0,997 | 99,0 | 99,6 | 98,0% |
+
+- Pada kalimat nyata, model akhir jauh lebih baik daripada parsing saja. **Kenaikan itu terutama datang dari tabel frasa, bukan dari parsing.**
+- Pada kalimat alami buatan tangan dan uji buta, parsing saja justru lebih baik (78,7 lawan 73,2 dan 97,8 lawan 97,5).
+- Data latih dan data uji Tatoeba berasal dari sumber yang sama. Untuk berita atau dokumen, BLEU kemungkinan jauh lebih rendah.
+- Tatoeba hanya memberi satu acuan per kalimat, sehingga terjemahan benar dengan kata lain tetap dinilai salah.
 
 ### Kategori kesalahan
 
-| Kategori | Templat 200 | Uji buta 300 | Alami 45 |
-|---|---:|---:|---:|
-| Benar (sama persis) | 196 | 295 | 31 |
-| Salah label kelas kata | 3 | 2 | tidak dapat dinilai* |
-| Salah pilihan kata | 1 | 3 | 14 |
+| Kategori | Tatoeba baru 1.000 | Tatoeba lama 500 | Alami 45 | Uji buta 300 | Templat 200 |
+|---|---:|---:|---:|---:|---:|
+| Benar (sama persis) | 241 | 72 | 25 | 287 | 196 |
+| Kata tidak dikenal | 126 | 71 | 0 | 0 | 0 |
+| Salah struktur (kata sama, urutan beda) | 11 | 2 | 0 | 2 | 0 |
+| Salah label kelas kata | tidak dapat dinilai* | tidak dapat dinilai* | tidak dapat dinilai* | 1 | 0 |
+| Beda pilihan kata | 622 | 355 | 20 | 10 | 4 |
 
-\* Data alami tidak memiliki label kelas kata acuan, sehingga kesalahan label pun tercatat sebagai salah pilihan kata.
+\* Data ini tidak memiliki label kelas kata acuan, sehingga kesalahan label pun tercatat sebagai beda pilihan kata.
 
-Dari 14 kalimat alami yang berbeda dari acuan, masalah utamanya menurut pembacaan manual adalah artikel (7), jamak (4), preposisi (2), dan urutan kata (1). Sebagian tetap bisa dipahami, misalnya *"I often buy a new book"* untuk acuan *"I often buy new books"*.
+"Beda pilihan kata" berarti hasilnya tidak sama persis dengan acuan, jadi belum tentu salah. Pada 20 kalimat alami yang berbeda, pembacaan manual oleh Claude menemukan:
 
-## 6. Keterbatasan
+| Jenis perbedaan | Jumlah | Contoh (acuan → model) |
+|---|---:|---|
+| Artikel *a/the* | 5 | *a bus* → *the bus* |
+| Jamak atau tunggal | 5 | *new shoes* → *a new shoe* |
+| Kata penunjuk *that* → *the* | 4 | *That meeting* → *The meeting* |
+| Variasi kata yang masih wajar | 3 | *movie* → *film* |
+| **Makna atau tata bahasa rusak** | 3 | *They do not like rain* → *They don't like it* |
+
+### Skenario aplikasi yang gagal
+
+| Masukan | Harapan | Keluaran |
+|---|---|---|
+| Dia membeli mobil baru. | memuat *he buys a new car.* | He bought a new car. |
+| Anak itu bermain bola. | diawali *That child plays* | The boy is playing soccer. |
+
+Keduanya terjemahan yang wajar, tetapi tidak sesuai jawaban harapan. Jawaban harapannya tidak diubah.
+
+## 7. Keterbatasan
 
 Contoh berikut dicoba di luar data uji untuk mencari kelemahan, jadi bukan ukuran tingkat keberhasilan.
 
-| Masukan | Keluaran model | Penyebab |
+| Masukan | Keluaran model | Masalah |
 |---|---|---|
-| Saya suka kamu. | I am like you. | "suka" diberi label adverbia, bukan verba |
-| Siapa nama kamu? | Siapa your nama is? | "siapa" dan "nama" tidak dikenal |
-| Apakah kamu sudah makan? | Apakah you ate? | "apakah" tidak dikenal |
-| Kucing hitam itu tidur di atas meja. | That black cat sleeps in the table atas. | "atas" tidak dikenal |
-| Dia pergi ke pasar karena ingin membeli sayur. | He goes to the market because wants to buy a sayur. | "sayur" tidak dikenal, subjek anak kalimat tidak ditambahkan |
-| Selamat pagi. | The morning Selamat is. | "selamat" tidak dikenal, sapaan diperlakukan sebagai kalimat biasa |
+| Kakak saya bekerja di rumah sakit. | My brother work in the hospital. | Akhiran *-s* hilang |
+| Mengapa dia menangis? | Why does he crying? | Bentuk kata kerja salah |
+| Berapa harga baju ini? | How much does this shirt? | Kata *cost* hilang; hasil parsing saja benar (*How much is this shirt?*) |
+| Ibu membelikan adik sepeda baru. | The mother buys a new bicycle younger brother. | Kata kerja dengan dua objek |
+| Harga beras naik lima persen. | The rice price rides five percents. | "naik" dipilih maknanya sebagai *ride* |
+| Presiden meresmikan jembatan baru di Sulawesi Selatan. | The president meresmikan a new bridge in Sulawesi south. | "meresmikan" tidak dikenal, nama provinsi terbalik |
+| Penelitian ini bertujuan untuk mengukur kinerja mesin penerjemah. | This research agrees to mengukur machine work to translate. | Ragam ilmiah |
+| Gue nggak ngerti maksud lo. | I left ngerti lo mean. | Bahasa gaul |
+| Dia panjang tangan. | He is long a hand. | Idiom diterjemahkan harfiah |
 
-- **Kosakata kecil:** kamus hanya berisi 387 kata kunci dan 9 ungkapan multikata.
-- **Bergantung konteks:** "suka" benar pada *"Kakek saya suka kopi"* → *"My grandfather likes coffee"*, tetapi salah pada *"Saya suka kamu"*.
-- **Data terjemahan buatan:** korpus paralel latih (3.000 pasang) dibangkitkan dari templat.
-- **Penilaian manusia belum ada:** kolom nilai di `penilaian_manusia_50.csv` masih kosong.
+- **Kesalahan yang terdengar lancar.** Tabel frasa kadang menghilangkan kata atau memakai idiom yang tidak setia. Contohnya *"Nasi sudah menjadi bubur"* menjadi *"No use crying over spilt milk"*: maknanya sepadan, tetapi bukan terjemahan harfiah.
+- **Informasi yang tidak ada di kalimat asal.** *He/she*, *a/the*, dan kala lampau yang tidak ditandai harus ditebak.
+- **Kosakata.** 12,6% kalimat uji baru dan 14,2% kalimat uji lama masih mengandung kata tak dikenal.
+- **Hanya satu arah dan satu kalimat.** Model tidak menerjemahkan Inggris → Indonesia dan tidak memakai konteks antarkalimat.
+- **Penilaian manusia belum ada.** Kolom nilai di `penilaian_manusia_50.csv` masih kosong, dan terjemahan di dalamnya berasal dari model awal.
 
-## 7. Kesimpulan
+## 8. Kesimpulan
 
-Model layak dipakai sebagai demonstrasi penerjemahan berbasis *probabilistic parsing* untuk kalimat pernyataan yang sederhana. Pada ketiga data uji, hasilnya jauh lebih baik daripada terjemahan kata per kata. Model belum layak menjadi penerjemah umum karena kosakatanya kecil dan kalimat tanya belum tertangani.
+Model layak dipakai sebagai demonstrasi penerjemahan statistik berbasis parsing untuk kalimat pendek sehari-hari. Pada semua data uji, hasilnya jauh lebih baik daripada terjemahan kata per kata. Model belum layak menjadi penerjemah umum: hanya sekitar 14–24% kalimat nyata yang sama persis dengan acuan, dan sebagian kesalahannya mengubah makna.
 
 Prioritas perbaikan:
 
-1. Tambah kosakata umum dan kata tanya ke kamus.
-2. Tangani pola kalimat tanya dan sapaan.
-3. Perbaiki label kata seperti "suka", serta adjektiva yang tertukar dengan nomina.
-4. Perbaiki pemilihan artikel dan bentuk jamak.
-5. Uji dengan lebih banyak kalimat alami dan lengkapi penilaian manusia.
+1. Cegah hilangnya kata isi di jalur gabungan.
+2. Periksa kesesuaian subjek dan kata kerja (*My brother work*).
+3. Tambah kosakata berita dan ragam ilmiah, serta data latih di luar Tatoeba.
+4. Tangani kata kerja dengan dua objek (*membelikan*, *memberikan*).
+5. Buat ulang `penilaian_manusia_50.csv` dengan model sekarang, lalu isi penilaiannya.

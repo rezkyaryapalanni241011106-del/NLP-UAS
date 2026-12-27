@@ -53,6 +53,10 @@ def tampilkan(res):
     st.subheader("Hasil terjemahan")
     st.success(res["english"])
     st.caption("Waktu proses: %.0f ms%s" % (res["ms"], " | kala terdeteksi: %s" % res["tense"] if res.get("tense") else ""))
+    if res.get("jalur") == "gabungan":
+        st.caption("Jalur: gabungan parsing + tabel frasa. Hasil parsing saja: %s" % res["english_aturan"])
+    elif res.get("jalur") == "parsing":
+        st.caption("Jalur: parsing (pola kalimat inti)")
     if res.get("fallback"):
         st.info("Pohon sintaksis tidak ditemukan; terjemahan memakai urutan kata asli (cadangan).")
     st.subheader("Token dan label kelas kata")
@@ -69,7 +73,7 @@ def tampilkan(res):
 def main():
     st.set_page_config(page_title="Penerjemah ID-EN (Probabilistic Parsing)", page_icon="🌐", layout="centered")
     st.title("Penerjemah Indonesia → Inggris")
-    st.caption("Probabilistic parsing: HMM-Viterbi, PCFG + Probabilistic CYK, transfer struktur, IBM Model 1, bigram")
+    st.caption("Probabilistic parsing: HMM-Viterbi, PCFG + Probabilistic CYK, transfer struktur, IBM Model 1, bigram, tabel frasa")
 
     if not os.path.exists(MODEL_PATH):
         st.error("Model belum ada: %s. Jalankan notebook sampai bagian 'Simpan model'." % MODEL_PATH)
