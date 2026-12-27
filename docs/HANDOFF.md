@@ -91,7 +91,7 @@ Catatan:
 **Oleh anggota kelompok:**
 
 1. Isi `penilaian/penilaian_manusia_50.csv` (kalimat templat, sesuai proposal) dan `penilaian/penilaian_manusia_nyata_50.csv` (30 kalimat percakapan, 20 kalimat berita). Lembar yang sudah berisi nilai tidak akan ditimpa notebook.
-2. Isi `data/pembagian_verifikasi.csv`, yaitu verifikasi 200 kalimat uji.
+2. Isi `data/pembagian_verifikasi.csv`, yaitu verifikasi 200 kalimat uji. Repo ini publik, jadi nama ditulis "Anggota 1" sampai "Anggota 10"; daftar namanya disimpan pemegang repo di `arsip/daftar_anggota.tsv` (tidak masuk git).
 3. Periksa `data/kamus_tambahan.tsv`. Artinya ditulis oleh Claude dan belum diperiksa orang.
 
 **Pada model, berurutan:**
