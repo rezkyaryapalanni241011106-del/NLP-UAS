@@ -1,0 +1,201 @@
+id	indonesia	acuan_inggris	tag_acuan	templat
+T001	Besok dia mendengar cerita-cerita.	Tomorrow he will hear stories.	ADV PRN VBT NNO PUN	SVO-future
+T002	Kemarin bunga itu ditanam oleh Siti.	Yesterday that flower was planted by Siti.	ADV NNO ART VBP PPO NNP PUN	PASIF-past
+T003	Nelayan baik mereka jarang menanam pisang di kantor ini.	Their good fisherman rarely plants a banana at this office.	NNO ADJ PRN ADV VBT NNO PPO NNO ART PUN	SVO-present
+T004	Budi membuat lampu ini setiap hari.	Budi makes this lamp every day.	NNP VBT NNO ART KUA NNO PUN	SVO-present
+T005	Sepatu ini panjang.	This shoe is long.	NNO ART ADJ PUN	COP-ADJ-present
+T006	Tas itu akan penting.	That bag will be important.	NNO ART TAME ADJ PUN	COP-ADJ-future
+T007	Lina adalah dokter.	Lina is a doctor.	NNP VBL NNO PUN	COP-NP
+T008	Besok Rudi bertemu semua nenek.	Tomorrow Rudi will meet all grandmothers.	ADV NNP VBT KUA NNO PUN	SVO-future
+T009	Kami ingin membeli lima sepatu ringan.	We want to buy five light shoes.	PRN TAME VBT NUM NNO ADJ PUN	MODAL
+T010	Kakek kami memotong empat apel kecil.	Our grandfather cuts four small apples.	NNO PRN VBT NUM NNO ADJ PUN	SVO-present
+T011	Jendelanya panjang.	His window is long.	NNO PRK ADJ PUN	KLITIKA
+T012	Siti makan ikan dan telur.	Siti eats a fish and an egg.	NNP VBT NNO CCN NNO PUN	KOORDINASI
+T013	Dua burung hitam sudah melihat pohon-pohon baru.	Two black birds saw new trees.	NUM NNO ADJ TAME VBT NNO ADJ PUN	SVO-past
+T014	Andi mengambil tas dan pensil.	Andi takes a bag and a pencil.	NNP VBT NNO CCN NNO PUN	KOORDINASI
+T015	Pedagang itu tidak akan duduk di kamar ini.	That trader will not sit in this room.	NNO ART NEG TAME VBI PPO NNO ART PUN	SVO-future-neg
+T016	Mereka ingin makan nasi mereka.	They want to eat their rice.	PRN TAME VBT NNO PRN PUN	MODAL
+T017	Dia membawa tiga telepon.	He brings three phones.	PRN VBT NUM NNO PUN	SVO-present
+T018	Kemarin dia tidak mengambil pensil kamu.	Yesterday he did not take your pencil.	ADV PRN NEG VBT NNO PRN PUN	SVO-past-neg
+T019	Dia harus menunggu kereta hitam.	He must wait for a black train.	PRN TAME VBT NNO ADJ PUN	MODAL
+T020	Mereka akan duduk di sekolah ini.	They will sit at this school.	PRN TAME VBI PPO NNO ART PUN	SVO-future
+T021	Burung saya menonton empat film hijau.	My bird watches four green movies.	NNO PRN VBT NUM NNO ADJ PUN	SVO-present
+T022	Kemarin kue ini dibuat oleh guru itu.	Yesterday this cake was made by that teacher.	ADV NNO ART VBP PPO NNO ART PUN	PASIF-past
+T023	Jam itu tidak sangat berat.	That clock is not very heavy.	NNO ART NEG ADV ADJ PUN	COP-ADJ-present-neg
+T024	Andi cantik.	Andi is beautiful.	NNP ADJ PUN	COP-ADJ-present
+T025	Kemarin kue ini dibuat Siti.	Yesterday this cake was made by Siti.	ADV NNO ART VBP NNP PUN	PASIF-past
+T026	Kemarin Ahmad tidak membeli baju kecil ini di toko saya.	Yesterday Ahmad did not buy this small shirt at my shop.	ADV NNP NEG VBT NNO ADJ ART PPO NNO PRN PUN	SVO-past-neg
+T027	Kemarin pensil kami ringan.	Yesterday our pencil was light.	ADV NNO PRN ADJ PUN	COP-ADJ-past
+T028	Bibi kami adalah seorang sopir.	Our aunt is a driver.	NNO PRN VBL NUM NNO PUN	COP-NP
+T029	Mobil ini akan diperbaiki oleh guru itu.	This car will be repaired by that teacher.	NNO ART TAME VBP PPO NNO ART PUN	PASIF-future
+T030	Kursimu berat.	Your chair is heavy.	NNO PRK ADJ PUN	KLITIKA
+T031	Rina mengambil buku dan apel.	Rina takes a book and an apple.	NNP VBT NNO CCN NNO PUN	KOORDINASI
+T032	Kamu mengunjungi kota di perpustakaan saya.	You visit a city in my library.	PRN VBT NNO PPO NNO PRN PUN	SVO-present
+T033	Teman kami tidak pulang di desa saya.	Our friend does not go home in my village.	NNO PRN NEG VBI PPO NNO PRN PUN	SVO-present-neg
+T034	Ayah saya sudah berlari.	My father ran.	NNO PRN TAME VBI PUN	SVO-past
+T035	Kemarin tas kami tidak penting.	Yesterday our bag was not important.	ADV NNO PRN NEG ADJ PUN	COP-ADJ-past-neg
+T036	Rina adalah seorang teman.	Rina is a friend.	NNP VBL NUM NNO PUN	COP-NP
+T037	Rina akan menggunakan dua pensil.	Rina will use two pencils.	NNP TAME VBT NUM NNO PUN	SVO-future
+T038	Rudi bisa melihat sapi.	Rudi can see a cow.	NNP TAME VBT NNO PUN	MODAL
+T039	Dia tidak akan bertemu teman.	He will not meet a friend.	PRN NEG TAME VBT NNO PUN	SVO-future-neg
+T040	Mobilnya putih.	His car is white.	NNO PRK ADJ PUN	KLITIKA
+T041	Kemarin topi ini dicuci oleh mereka.	Yesterday this hat was washed by them.	ADV NNO ART VBP PPO PRN PUN	PASIF-past
+T042	Kursi ini akan dibuat oleh guru itu.	This chair will be made by that teacher.	NNO ART TAME VBP PPO NNO ART PUN	PASIF-future
+T043	Sepedanya ringan.	His bicycle is light.	NNO PRK ADJ PUN	KLITIKA
+T044	Besok jam itu sangat merah.	Tomorrow that clock will be very red.	ADV NNO ART ADV ADJ PUN	COP-ADJ-future
+T045	Nenek saya membeli telepon-telepon putih setiap hari.	My grandmother buys white phones every day.	NNO PRN VBT NNO ADJ KUA NNO PUN	SVO-present
+T046	Ahmad sudah menulis surat kotor itu.	Ahmad wrote that dirty letter.	NNP TAME VBT NNO ADJ ART PUN	SVO-past
+T047	Dewi adalah seorang siswa.	Dewi is a student.	NNP VBL NUM NNO PUN	COP-NP
+T048	Rudi sudah membawa lima topi.	Rudi brought five hats.	NNP TAME VBT NUM NNO PUN	SVO-past
+T049	Kemarin nenek kami tidak mencari kucing lemah kamu di kamar ini.	Yesterday our grandmother did not look for your weak cat in this room.	ADV NNO PRN NEG VBT NNO ADJ PRN PPO NNO ART PUN	SVO-past-neg
+T050	Mereka sedang tidur.	They are sleeping.	PRN TAME VBI PUN	SVO-prog
+T051	Dia sudah mencintai anak ini.	He loved this child.	PRN TAME VBT NNO ART PUN	SVO-past
+T052	Rina tidak bisa berdiri.	Rina cannot stand.	NNP NEG TAME VBI PUN	MODAL
+T053	Petani kaya ini telah pulang.	This rich farmer went home.	NNO ADJ ART TAME VBI PUN	SVO-past
+T054	Kuda saya tidak berjalan.	My horse does not walk.	NNO PRN NEG VBI PUN	SVO-present-neg
+T055	Kemarin jam itu tidak putih.	Yesterday that clock was not white.	ADV NNO ART NEG ADJ PUN	COP-ADJ-past-neg
+T056	Sepedanya pendek.	His bicycle is short.	NNO PRK ADJ PUN	KLITIKA
+T057	Kemarin saya membangun toko itu.	Yesterday I built that shop.	ADV PRN VBT NNO ART PUN	SVO-past
+T058	Komputer kamu panjang.	Your computer is long.	NNO PRN ADJ PUN	COP-ADJ-present
+T059	Kemarin Dewi tidak makan semua ikan murah.	Yesterday Dewi did not eat all cheap fish.	ADV NNP NEG VBT KUA NNO ADJ PUN	SVO-past-neg
+T060	Teman kamu memotong pohon-pohon.	Your friend cuts trees.	NNO PRN VBT NNO PUN	SVO-present
+T061	Ayah kami telah pulang.	Our father went home.	NNO PRN TAME VBI PUN	SVO-past
+T062	Kemarin saya membawa tas dan bunga.	Yesterday I brought a bag and a flower.	ADV PRN VBT NNO CCN NNO PUN	KOORDINASI
+T063	Kemarin rumah kamu kotor.	Yesterday your house was dirty.	ADV NNO PRN ADJ PUN	COP-ADJ-past
+T064	Dia akan berenang.	He will swim.	PRN TAME VBI PUN	SVO-future
+T065	Mereka harus pulang.	They must go home.	PRN TAME VBI PUN	MODAL
+T066	Kamu adalah dokter.	You are a doctor.	PRN VBL NNO PUN	COP-NP
+T067	Lina adalah teman.	Lina is a friend.	NNP VBL NNO PUN	COP-NP
+T068	Kamu tidak bisa berdiri.	You cannot stand.	PRN NEG TAME VBI PUN	MODAL
+T069	Ahmad tidak akan berjalan.	Ahmad will not walk.	NNP NEG TAME VBI PUN	SVO-future-neg
+T070	Kami berbicara di sekolah itu.	We speak at that school.	PRN VBI PPO NNO ART PUN	SVO-present
+T071	Besok Dewi memiliki lima toko di kota saya.	Tomorrow Dewi will have five shops in my city.	ADV NNP VBT NUM NNO PPO NNO PRN PUN	SVO-future
+T072	Kami tidak sedang membawa bunga di dapur saya.	We are not bringing a flower in my kitchen.	PRN NEG TAME VBT NNO PPO NNO PRN PUN	SVO-prog-neg
+T073	Ahmad ingin mencintai empat ibu.	Ahmad wants to love four mothers.	NNP TAME VBT NUM NNO PUN	MODAL
+T074	Kami bisa membangun lima sekolah.	We can build five schools.	PRN TAME VBT NUM NNO PUN	MODAL
+T075	Komputer ini hijau.	This computer is green.	NNO ART ADJ PUN	COP-ADJ-present
+T076	Nenek kami sedang mendengar lagu ini.	Our grandmother is hearing this song.	NNO PRN TAME VBT NNO ART PUN	SVO-prog
+T077	Anak sedih itu akan memperbaiki lampu bagus di rumah saya.	That sad child will repair a nice lamp in my house.	NNO ADJ ART TAME VBT NNO ADJ PPO NNO PRN PUN	SVO-future
+T078	Kueku baru.	My cake is new.	NNO PRK ADJ PUN	KLITIKA
+T079	Kemarin empat dokter tidak membersihkan rumah-rumah di kota itu.	Yesterday four doctors did not clean houses in that city.	ADV NUM NNO NEG VBT NNO PPO NNO ART PUN	SVO-past-neg
+T080	Kamu akan lama.	You will be old.	PRN TAME ADJ PUN	COP-ADJ-future
+T081	Bibi saya sedang memiliki sepeda ini sekarang.	My aunt is having this bicycle now.	NNO PRN TAME VBT NNO ART ADV PUN	SVO-prog
+T082	Kursi ini sangat merah.	This chair is very red.	NNO ART ADV ADJ PUN	COP-ADJ-present
+T083	Mereka sedang menemukan buku bagus ini.	They are finding this nice book.	PRN TAME VBT NNO ADJ ART PUN	SVO-prog
+T084	Ayah kami akan minum kopi kami di pasar saya.	Our father will drink our coffee at my market.	NNO PRN TAME VBT NNO PRN PPO NNO PRN PUN	SVO-future
+T085	Kemarin dia tidak bertemu beberapa bibi di perpustakaan ini.	Yesterday he did not meet some aunts in this library.	ADV PRN NEG VBT KUA NNO PPO NNO ART PUN	SVO-past-neg
+T086	Andi tidak melihat beberapa kuda muda.	Andi does not see some young horses.	NNP NEG VBT KUA NNO ADJ PUN	SVO-present-neg
+T087	Mobilmu lama.	Your car is old.	NNO PRK ADJ PUN	KLITIKA
+T088	Ayah kami tidak sedang menunggu ayah kamu.	Our father is not waiting for your father.	NNO PRN NEG TAME VBT NNO PRN PUN	SVO-prog-neg
+T089	Pedagang mereka sedang menanam pisang ini di perpustakaan itu.	Their trader is planting this banana in that library.	NNO PRN TAME VBT NNO ART PPO NNO ART PUN	SVO-prog
+T090	Kemarin mobilmu merah.	Yesterday your car was red.	ADV NNO PRK ADJ PUN	KLITIKA
+T091	Kemarin komputernya bersih.	Yesterday his computer was clean.	ADV NNO PRK ADJ PUN	KLITIKA
+T092	Mobil kami merah.	Our car is red.	NNO PRN ADJ PUN	COP-ADJ-present
+T093	Kemarin kamu duduk.	Yesterday you sat.	ADV PRN VBI PUN	SVO-past
+T094	Kakek kami sering menulis buku ringan.	Our grandfather often writes a light book.	NNO PRN ADV VBT NNO ADJ PUN	SVO-present
+T095	Saya bisa duduk.	I can sit.	PRN TAME VBI PUN	MODAL
+T096	Rina adalah seorang pedagang.	Rina is a trader.	NNP VBL NUM NNO PUN	COP-NP
+T097	Rudi sudah membangun tiga toko di desa itu.	Rudi built three shops in that village.	NNP TAME VBT NUM NNO PPO NNO ART PUN	SVO-past
+T098	Kemarin buku itu dibawa oleh mereka.	Yesterday that book was brought by them.	ADV NNO ART VBP PPO PRN PUN	PASIF-past
+T099	Empat anak sudah mengunjungi semua desa ramai di toko saya.	Four children visited all crowded villages at my shop.	NUM NNO TAME VBT KUA NNO ADJ PPO NNO PRN PUN	SVO-past
+T100	Buku ini sudah mahal.	This book was expensive.	NNO ART TAME ADJ PUN	COP-ADJ-past
+T101	Dia tidak bisa menyanyi.	He cannot sing.	PRN NEG TAME VBI PUN	MODAL
+T102	Ayah kami tidak memperbaiki banyak komputer setiap hari.	Our father does not repair many computers every day.	NNO PRN NEG VBT KUA NNO KUA NNO PUN	SVO-present-neg
+T103	Kemarin guru mereka tidak menunggu bus.	Yesterday their teacher did not wait for a bus.	ADV NNO PRN NEG VBT NNO PUN	SVO-past-neg
+T104	Kemarin paman kami tidak belajar.	Yesterday our uncle did not study.	ADV NNO PRN NEG VBI PUN	SVO-past-neg
+T105	Kemarin burung itu tidak mendengar cerita ini.	Yesterday that bird did not hear this story.	ADV NNO ART NEG VBT NNO ART PUN	SVO-past-neg
+T106	Kemarin kamu menyukai kopi di kamar ini.	Yesterday you liked coffee in this room.	ADV PRN VBT NNO PPO NNO ART PUN	SVO-past
+T107	Kemarin bukuku pendek.	Yesterday my book was short.	ADV NNO PRK ADJ PUN	KLITIKA
+T108	Siti sedang bekerja sekarang.	Siti is working now.	NNP TAME VBI ADV PUN	SVO-prog
+T109	Rina sedang menggunakan tas ini.	Rina is using this bag.	NNP TAME VBT NNO ART PUN	SVO-prog
+T110	Andi akan menggunakan tas panjang di pasar itu.	Andi will use a long bag at that market.	NNP TAME VBT NNO ADJ PPO NNO ART PUN	SVO-future
+T111	Sapi ini jarang mengirim uang.	This cow rarely sends money.	NNO ART ADV VBT NNO PUN	SVO-present
+T112	Nelayan saya sudah mengendarai kuda.	My fisherman drove a horse.	NNO PRN TAME VBT NNO PUN	SVO-past
+T113	Teman ini telah membantu teman di kota itu.	This friend helped a friend in that city.	NNO ART TAME VBT NNO PPO NNO ART PUN	SVO-past
+T114	Siti tidak bertemu teman cantik di pantai itu setiap hari.	Siti does not meet a beautiful friend at that beach every day.	NNP NEG VBT NNO ADJ PPO NNO ART KUA NNO PUN	SVO-present-neg
+T115	Dia menanam pisang dan bunga.	He plants a banana and a flower.	PRN VBT NNO CCN NNO PUN	KOORDINASI
+T116	Dewi sedang duduk di rumah ini sekarang.	Dewi is sitting in this house now.	NNP TAME VBI PPO NNO ART ADV PUN	SVO-prog
+T117	Pedagang ini telah membawa telepon saya di kamar itu.	This trader brought my phone in that room.	NNO ART TAME VBT NNO PRN PPO NNO ART PUN	SVO-past
+T118	Kemarin mereka memasak ayam kecil kamu.	Yesterday they cooked your small chicken.	ADV PRN VBT NNO ADJ PRN PUN	SVO-past
+T119	Rina berlari.	Rina runs.	NNP VBI PUN	SVO-present
+T120	Dokter kami akan menulis cerita panjang ini di toko ini.	Our doctor will write this long story at this shop.	NNO PRN TAME VBT NNO ADJ ART PPO NNO ART PUN	SVO-future
+T121	Dia memperbaiki banyak pintu.	He repairs many doors.	PRN VBT KUA NNO PUN	SVO-present
+T122	Andi minum teh setiap hari.	Andi drinks tea every day.	NNP VBT NNO KUA NNO PUN	SVO-present
+T123	Dia adalah siswa.	He is a student.	PRN VBL NNO PUN	COP-NP
+T124	Mereka telah menari di kota saya.	They danced in my city.	PRN TAME VBI PPO NNO PRN PUN	SVO-past
+T125	Mereka tidak akan memberi beberapa buku.	They will not give some books.	PRN NEG TAME VBT KUA NNO PUN	SVO-future-neg
+T126	Sepatu ini tidak biru.	This shoe is not blue.	NNO ART NEG ADJ PUN	COP-ADJ-present-neg
+T127	Kemarin dua teman lapar tidak membangun kantor itu.	Yesterday two hungry friends did not build that office.	ADV NUM NNO ADJ NEG VBT NNO ART PUN	SVO-past-neg
+T128	Kamu bisa mencari tas kecil.	You can look for a small bag.	PRN TAME VBT NNO ADJ PUN	MODAL
+T129	Saya sering menyanyi di toko itu.	I often sing at that shop.	PRN ADV VBI PPO NNO ART PUN	SVO-present
+T130	Ahmad harus berbicara.	Ahmad must speak.	NNP TAME VBI PUN	MODAL
+T131	Rudi sedang melihat kuda-kuda sekarang.	Rudi is seeing horses now.	NNP TAME VBT NNO ADV PUN	SVO-prog
+T132	Dulu Ahmad adalah pedagang.	Formerly Ahmad was a trader.	ADV NNP VBL NNO PUN	COP-NP
+T133	Baju itu akan dicuci oleh guru itu.	That shirt will be washed by that teacher.	NNO ART TAME VBP PPO NNO ART PUN	PASIF-future
+T134	Pedagang saya mengunjungi taman ini setiap hari.	My trader visits this park every day.	NNO PRN VBT NNO ART KUA NNO PUN	SVO-present
+T135	Baju ini akan dicuci oleh Siti.	This shirt will be washed by Siti.	NNO ART TAME VBP PPO NNP PUN	PASIF-future
+T136	Anak itu tidak menonton film.	That child does not watch a movie.	NNO ART NEG VBT NNO PUN	SVO-present-neg
+T137	Kakek kami akan tidur.	Our grandfather will sleep.	NNO PRN TAME VBI PUN	SVO-future
+T138	Kemarin cerita ini ditulis oleh Budi.	Yesterday this story was written by Budi.	ADV NNO ART VBP PPO NNP PUN	PASIF-past
+T139	Anak itu membangun rumah ini.	That child builds this house.	NNO ART VBT NNO ART PUN	SVO-present
+T140	Kemarin Budi tidak berjalan.	Yesterday Budi did not walk.	ADV NNP NEG VBI PUN	SVO-past-neg
+T141	Lina akan sangat lama.	Lina will be very old.	NNP TAME ADV ADJ PUN	COP-ADJ-future
+T142	Kursi ini akan mahal.	This chair will be expensive.	NNO ART TAME ADJ PUN	COP-ADJ-future
+T143	Kami bermain.	We play.	PRN VBI PUN	SVO-present
+T144	Kemarin Andi tidak menyanyi di sekolah itu.	Yesterday Andi did not sing at that school.	ADV NNP NEG VBI PPO NNO ART PUN	SVO-past-neg
+T145	Saya ingin mengambil apel besar itu.	I want to take that big apple.	PRN TAME VBT NNO ADJ ART PUN	MODAL
+T146	Paman kami selalu berenang.	Our uncle always swims.	NNO PRN ADV VBI PUN	SVO-present
+T147	Kemarin lagu itu dibuat Siti.	Yesterday that song was made by Siti.	ADV NNO ART VBP NNP PUN	PASIF-past
+T148	Siti tidak berenang setiap hari.	Siti does not swim every day.	NNP NEG VBI KUA NNO PUN	SVO-present-neg
+T149	Lina tidak sedang mendengar cerita.	Lina is not hearing a story.	NNP NEG TAME VBT NNO PUN	SVO-prog-neg
+T150	Kemarin mereka tidak cantik.	Yesterday they were not beautiful.	ADV PRN NEG ADJ PUN	COP-ADJ-past-neg
+T151	Jendela ini akan dibuka oleh Budi.	This window will be opened by Budi.	NNO ART TAME VBP PPO NNP PUN	PASIF-future
+T152	Kucing mereka tidak cantik.	Their cat is not beautiful.	NNO PRN NEG ADJ PUN	COP-ADJ-present-neg
+T153	Meja itu akan diperbaiki oleh ayah saya.	That table will be repaired by my father.	NNO ART TAME VBP PPO NNO PRN PUN	PASIF-future
+T154	Kemarin mobilku putih.	Yesterday my car was white.	ADV NNO PRK ADJ PUN	KLITIKA
+T155	Andi adalah seorang dokter.	Andi is a doctor.	NNP VBL NUM NNO PUN	COP-NP
+T156	Bibi kami makan semua jeruk kecil.	Our aunt eats all small oranges.	NNO PRN VBT KUA NNO ADJ PUN	SVO-present
+T157	Budi sangat cantik.	Budi is very beautiful.	NNP ADV ADJ PUN	COP-ADJ-present
+T158	Kemarin komputer itu dibeli oleh Siti.	Yesterday that computer was bought by Siti.	ADV NNO ART VBP PPO NNP PUN	PASIF-past
+T159	Topi ini akan dibawa ayah saya.	This hat will be brought by my father.	NNO ART TAME VBP NNO PRN PUN	PASIF-future
+T160	Empat guru rajin selalu pergi.	Four diligent teachers always go.	NUM NNO ADJ ADV VBI PUN	SVO-present
+T161	Dewi tidak menggunakan sepeda kotor.	Dewi does not use a dirty bicycle.	NNP NEG VBT NNO ADJ PUN	SVO-present-neg
+T162	Saya bisa datang.	I can come.	PRN TAME VBI PUN	MODAL
+T163	Kamu akan memiliki telepon kuning mereka di toko ini.	You will have their yellow phone at this shop.	PRN TAME VBT NNO ADJ PRN PPO NNO ART PUN	SVO-future
+T164	Pedagang itu sudah pulang di kamar ini.	That trader went home in this room.	NNO ART TAME VBI PPO NNO ART PUN	SVO-past
+T165	Mereka memasak ikan baru ini.	They cook this new fish.	PRN VBT NNO ADJ ART PUN	SVO-present
+T166	Ibu saya sudah tidur di rumah saya.	My mother slept in my house.	NNO PRN TAME VBI PPO NNO PRN PUN	SVO-past
+T167	Ayah kami menulis surat kami di kota saya.	Our father writes our letter in my city.	NNO PRN VBT NNO PRN PPO NNO PRN PUN	SVO-present
+T168	Rudi harus pulang.	Rudi must go home.	NNP TAME VBI PUN	MODAL
+T169	Kemarin Andi tidak menemukan kucing di dapur ini.	Yesterday Andi did not find a cat in this kitchen.	ADV NNP NEG VBT NNO PPO NNO ART PUN	SVO-past-neg
+T170	Anjing lapar mereka telah menulis lagu.	Their hungry dog wrote a song.	NNO ADJ PRN TAME VBT NNO PUN	SVO-past
+T171	Kemarin Siti makan jeruk dan pisang.	Yesterday Siti ate an orange and a banana.	ADV NNP VBT NNO CCN NNO PUN	KOORDINASI
+T172	Dulu Budi adalah nelayan.	Formerly Budi was a fisherman.	ADV NNP VBL NNO PUN	COP-NP
+T173	Kemarin kami tidak membuka lima jendela di pasar saya.	Yesterday we did not open five windows at my market.	ADV PRN NEG VBT NUM NNO PPO NNO PRN PUN	SVO-past-neg
+T174	Ibu saya telah mengunjungi banyak pasar murah.	My mother visited many cheap markets.	NNO PRN TAME VBT KUA NNO ADJ PUN	SVO-past
+T175	Rudi telah menanam pohon dan bunga.	Rudi planted a tree and a flower.	NNP TAME VBT NNO CCN NNO PUN	KOORDINASI
+T176	Besok telepon itu sangat penting.	Tomorrow that phone will be very important.	ADV NNO ART ADV ADJ PUN	COP-ADJ-future
+T177	Tasnya hitam.	His bag is black.	NNO PRK ADJ PUN	KLITIKA
+T178	Besok Rina membuat lagu itu di pasar saya.	Tomorrow Rina will make that song at my market.	ADV NNP VBT NNO ART PPO NNO PRN PUN	SVO-future
+T179	Dia akan sangat tampan.	He will be very handsome.	PRN TAME ADV ADJ PUN	COP-ADJ-future
+T180	Saya tidak bisa memasak banyak ayam panas.	I cannot cook many hot chickens.	PRN NEG TAME VBT KUA NNO ADJ PUN	MODAL
+T181	Kemarin nenek saya menggambar kucing.	Yesterday my grandmother drew a cat.	ADV NNO PRN VBT NNO PUN	SVO-past
+T182	Kami harus menonton lima film.	We must watch five movies.	PRN TAME VBT NUM NNO PUN	MODAL
+T183	Sepeda kamu sangat bersih.	Your bicycle is very clean.	NNO PRN ADV ADJ PUN	COP-ADJ-present
+T184	Kami tidak membuat roti.	We do not make bread.	PRN NEG VBT NNO PUN	SVO-present-neg
+T185	Besok ibu saya tidak membersihkan kamar itu.	Tomorrow my mother will not clean that room.	ADV NNO PRN NEG VBT NNO ART PUN	SVO-future-neg
+T186	Kemarin anjing kami tidak mencuci baju mereka.	Yesterday our dog did not wash their shirt.	ADV NNO PRN NEG VBT NNO PRN PUN	SVO-past-neg
+T187	Pedagang sedih ini akan menanam pisang.	This sad trader will plant a banana.	NNO ADJ ART TAME VBT NNO PUN	SVO-future
+T188	Mejaku ringan.	My table is light.	NNO PRK ADJ PUN	KLITIKA
+T189	Kemarin teleponmu murah.	Yesterday your phone was cheap.	ADV NNO PRK ADJ PUN	KLITIKA
+T190	Kemarin jammu biru.	Yesterday your clock was blue.	ADV NNO PRK ADJ PUN	KLITIKA
+T191	Siti akan menonton film kecil ini.	Siti will watch this small movie.	NNP TAME VBT NNO ADJ ART PUN	SVO-future
+T192	Besok Siti tidak memberi buku-buku.	Tomorrow Siti will not give books.	ADV NNP NEG VBT NNO PUN	SVO-future-neg
+T193	Saya sudah membeli topi dan lampu.	I bought a hat and a lamp.	PRN TAME VBT NNO CCN NNO PUN	KOORDINASI
+T194	Rina menanam pohon hitam di pantai itu.	Rina plants a black tree at that beach.	NNP VBT NNO ADJ PPO NNO ART PUN	SVO-present
+T195	Andi bisa memotong pohon ini.	Andi can cut this tree.	NNP TAME VBT NNO ART PUN	MODAL
+T196	Kemarin Andi malas.	Yesterday Andi was lazy.	ADV NNP ADJ PUN	COP-ADJ-past
+T197	Siti telah membuat kursi pendek mereka.	Siti made their short chair.	NNP TAME VBT NNO ADJ PRN PUN	SVO-past
+T198	Besok teman lapar mereka menggambar rumah mereka di desa ini.	Tomorrow their hungry friend will draw their house in this village.	ADV NNO ADJ PRN VBT NNO PRN PPO NNO ART PUN	SVO-future
+T199	Jendelaku besar.	My window is big.	NNO PRK ADJ PUN	KLITIKA
+T200	Dewi akan datang.	Dewi will come.	NNP TAME VBI PUN	SVO-future

@@ -1,0 +1,20 @@
+# lingkungan dan berkas sementara
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# model hasil latihan: >100 MB, dibagikan terpisah (lihat README)
+model/*.pkl
+
+# unduhan otomatis
+data/nltk_data/
+data/asli/unduhan*/
+
+# salinan versi lama, hanya disimpan lokal
+arsip/
+
+# sisa ekstensi VS Code (Java/Azure "modernize"), bukan bagian proyek
+.github/modernize/

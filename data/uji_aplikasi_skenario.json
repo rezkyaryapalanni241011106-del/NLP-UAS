@@ -1,0 +1,247 @@
+[
+  {
+    "id": "S01",
+    "kategori": "SVO dasar",
+    "masukan": "Saya membeli buku merah.",
+    "harapan": "I buy a red book.",
+    "cek": "exact"
+  },
+  {
+    "id": "S02",
+    "kategori": "SVO dasar",
+    "masukan": "Mereka makan nasi.",
+    "harapan": "They eat rice.",
+    "cek": "exact"
+  },
+  {
+    "id": "S03",
+    "kategori": "Urutan N+ADJ",
+    "masukan": "Dia membeli mobil baru.",
+    "harapan": "he buys a new car.",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S04",
+    "kategori": "Posesif",
+    "masukan": "Buku saya merah.",
+    "harapan": "My book is red.",
+    "cek": "exact"
+  },
+  {
+    "id": "S05",
+    "kategori": "Penunjuk",
+    "masukan": "Anak itu bermain bola.",
+    "harapan": "That child plays",
+    "cek": "startswith"
+  },
+  {
+    "id": "S06",
+    "kategori": "Numeral + jamak",
+    "masukan": "Saya membeli dua buku.",
+    "harapan": "I buy two books.",
+    "cek": "exact"
+  },
+  {
+    "id": "S07",
+    "kategori": "Kala lampau",
+    "masukan": "Kemarin kami menonton film.",
+    "harapan": "Yesterday we watched",
+    "cek": "startswith"
+  },
+  {
+    "id": "S08",
+    "kategori": "Kala depan",
+    "masukan": "Saya akan membaca buku itu.",
+    "harapan": "I will read that book.",
+    "cek": "exact"
+  },
+  {
+    "id": "S09",
+    "kategori": "Kala sedang",
+    "masukan": "Budi sedang makan roti.",
+    "harapan": "Budi is eating",
+    "cek": "startswith"
+  },
+  {
+    "id": "S10",
+    "kategori": "Negasi sekarang",
+    "masukan": "Saya tidak minum kopi.",
+    "harapan": "I do not drink coffee.",
+    "cek": "exact"
+  },
+  {
+    "id": "S11",
+    "kategori": "Negasi lampau",
+    "masukan": "Kemarin Siti tidak membeli buku.",
+    "harapan": "Yesterday Siti did not buy",
+    "cek": "startswith"
+  },
+  {
+    "id": "S12",
+    "kategori": "Negasi depan",
+    "masukan": "Mereka tidak akan datang.",
+    "harapan": "They will not come.",
+    "cek": "exact"
+  },
+  {
+    "id": "S13",
+    "kategori": "Kopula + adjektiva",
+    "masukan": "Rumah itu besar.",
+    "harapan": "That house is big.",
+    "cek": "exact"
+  },
+  {
+    "id": "S14",
+    "kategori": "Kopula + sangat",
+    "masukan": "Buku ini sangat mahal.",
+    "harapan": "This book is very expensive.",
+    "cek": "exact"
+  },
+  {
+    "id": "S15",
+    "kategori": "Kopula + nomina",
+    "masukan": "Dia adalah seorang guru.",
+    "harapan": "He is a teacher.",
+    "cek": "exact"
+  },
+  {
+    "id": "S16",
+    "kategori": "Pasif",
+    "masukan": "Kemarin rumah itu dibangun oleh ayah saya.",
+    "harapan": "Yesterday that house was built by my father.",
+    "cek": "exact"
+  },
+  {
+    "id": "S17",
+    "kategori": "Modal",
+    "masukan": "Saya bisa berenang.",
+    "harapan": "I can swim.",
+    "cek": "exact"
+  },
+  {
+    "id": "S18",
+    "kategori": "Modal ingin",
+    "masukan": "Dia ingin membeli sepatu.",
+    "harapan": "wants to buy",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S19",
+    "kategori": "Reduplikasi",
+    "masukan": "Anak-anak itu belajar.",
+    "harapan": "Those children study.",
+    "cek": "exact"
+  },
+  {
+    "id": "S20",
+    "kategori": "Klitika",
+    "masukan": "Rumahku besar.",
+    "harapan": "My house is big.",
+    "cek": "exact"
+  },
+  {
+    "id": "S21",
+    "kategori": "Koordinasi",
+    "masukan": "Saya membeli apel dan jeruk.",
+    "harapan": "I buy an apple and an orange.",
+    "cek": "exact"
+  },
+  {
+    "id": "S22",
+    "kategori": "Frasa depan",
+    "masukan": "Mereka makan nasi di rumah saya.",
+    "harapan": "in my house",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S23",
+    "kategori": "Kata tak dikenal",
+    "masukan": "Saya membeli xylofonia.",
+    "harapan": null,
+    "cek": "warning:xylofonia"
+  },
+  {
+    "id": "S24",
+    "kategori": "Masukan kosong",
+    "masukan": "",
+    "harapan": null,
+    "cek": "error_empty"
+  },
+  {
+    "id": "S25",
+    "kategori": "Hanya spasi",
+    "masukan": "     ",
+    "harapan": null,
+    "cek": "error_empty"
+  },
+  {
+    "id": "S26",
+    "kategori": "Melebihi 15 kata",
+    "masukan": "Saya membeli buku merah di toko besar itu dan kemudian saya membaca buku itu di rumah saya sampai malam hari ini.",
+    "harapan": null,
+    "cek": "warning:15 kata"
+  },
+  {
+    "id": "S27",
+    "kategori": "Huruf kapital semua",
+    "masukan": "SAYA MEMBELI BUKU.",
+    "harapan": "I buy a book.",
+    "cek": "ignore_article"
+  },
+  {
+    "id": "S28",
+    "kategori": "Spasi berlebih",
+    "masukan": "  Saya   membeli    buku  merah . ",
+    "harapan": "red book",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S29",
+    "kategori": "Tanpa tanda baca",
+    "masukan": "Dia makan nasi",
+    "harapan": "He eats rice",
+    "cek": "startswith_ci"
+  },
+  {
+    "id": "S30",
+    "kategori": "Angka",
+    "masukan": "Saya membeli 3 buku.",
+    "harapan": "3 books",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S31",
+    "kategori": "Nama tempat",
+    "masukan": "Saya pergi ke Makassar.",
+    "harapan": "Makassar",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S32",
+    "kategori": "Ungkapan multikata",
+    "masukan": "Ibu pergi ke rumah sakit.",
+    "harapan": "hospital",
+    "cek": "contains_ci"
+  },
+  {
+    "id": "S33",
+    "kategori": "Kalimat tak lazim",
+    "masukan": "Merah besar cepat dua ke.",
+    "harapan": null,
+    "cek": "no_crash"
+  },
+  {
+    "id": "S34",
+    "kategori": "Hanya tanda baca",
+    "masukan": "...",
+    "harapan": null,
+    "cek": "error_empty"
+  },
+  {
+    "id": "S35",
+    "kategori": "Kuantor",
+    "masukan": "Beberapa siswa membaca buku.",
+    "harapan": "Some students read",
+    "cek": "startswith"
+  }
+]
