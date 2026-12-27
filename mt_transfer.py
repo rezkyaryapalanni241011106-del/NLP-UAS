@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 
 from nltk import Tree
 
-from mt_core import (HMMTagger, PCFG, ProbCYK, _is_preterminal, basic_tokenize,
+from mt_core import (HMMTagger, TrigramTagger, PCFG, ProbCYK, _is_preterminal, basic_tokenize,
                      is_punct, normalize_text)
 
 # ============================================================================
@@ -49,6 +49,11 @@ IRREGULAR_VERBS = {
     "hide": ("hid", "hidden"), "dig": ("dug", "dug"), "feed": ("fed", "fed"),
     "do": ("did", "done"), "be": ("was", "been"), "become": ("became", "become"),
     "show": ("showed", "shown"), "pick": ("picked", "picked"),
+    "steal": ("stole", "stolen"), "bite": ("bit", "bitten"), "blow": ("blew", "blown"),
+    "hurt": ("hurt", "hurt"), "cost": ("cost", "cost"), "lend": ("lent", "lent"),
+    "shoot": ("shot", "shot"), "learn": ("learned", "learned"), "forgive": ("forgave", "forgiven"),
+    "forbid": ("forbade", "forbidden"), "overcome": ("overcame", "overcome"), "lie": ("lied", "lied"),
+    "mean": ("meant", "meant"), "rise": ("rose", "risen"), "hang": ("hung", "hung"),
 }
 IRREGULAR_PLURALS = {
     "child": "children", "man": "men", "woman": "women", "person": "people",
@@ -60,7 +65,19 @@ IRREGULAR_PLURALS = {
 UNCOUNTABLE = {"rice", "water", "milk", "coffee", "tea", "bread", "money", "food", "weather",
                "rain", "sugar", "salt", "oil", "meat", "homework", "music", "traffic",
                "information", "news", "advice", "luggage", "furniture", "fish food",
-               "pants", "glasses", "shoes", "scissors"}
+               "pants", "glasses", "shoes", "scissors", "clothes", "stairs", "noodles", "vegetables",
+               "help", "health", "work", "love", "life", "trash", "snow", "gold", "ice", "juice", "beer", "wine",
+               "electricity", "energy", "patience", "time", "breakfast", "lunch", "dinner", "tennis", "soccer",
+               "football", "basketball", "medicine", "peace", "freedom", "happiness", "truth", "politics",
+               "cheese", "butter", "chocolate", "soup", "fried rice", "god", "heaven", "hair", "space", "land",
+               "nature", "blood", "fire", "wind", "light", "today", "mathematics", "history", "science", "traffic jam",
+               "English", "French", "Japanese", "Indonesian", "German", "Spanish", "Monday", "Tuesday",
+               "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April",
+               "May", "June", "July", "August", "September", "October", "November", "December", "summer",
+               "winter", "spring", "autumn", "Japan", "France", "America", "Germany", "England", "China",
+               "Canada", "Spain", "Europe", "God", "TV", "television", "the United States", "the Netherlands"}
+NO_ARTICLE = {w for w in UNCOUNTABLE if w[0].isupper()} | {"something", "someone", "the united states"}
+UNCOUNTABLE -= {"TV", "television"}
 VOWELS = set("aeiou")
 
 
@@ -147,6 +164,25 @@ def is_uncountable(n):
     return n.split(" ")[-1] in UNCOUNTABLE or n in UNCOUNTABLE
 
 
+_ADJ_IRREG = {"good": ("better", "best"), "bad": ("worse", "worst"), "far": ("farther", "farthest"),
+              "many": ("more", "most"), "much": ("more", "most"), "little": ("less", "least")}
+
+
+def comparative(adj, superlative=False):
+    """big -> bigger / biggest; beautiful -> more beautiful / most beautiful."""
+    if adj in _ADJ_IRREG:
+        return _ADJ_IRREG[adj][int(superlative)]
+    end = "est" if superlative else "er"
+    if " " in adj or _syllables(adj) > 2 or (_syllables(adj) == 2 and not adj.endswith(("y", "le", "ow", "et"))
+                                            and not adj.endswith("e")):
+        return ("most " if superlative else "more ") + adj
+    if adj.endswith("e"):
+        return adj + end[1:]
+    if adj.endswith("y") and adj[-2] not in VOWELS:
+        return adj[:-1] + "i" + end
+    return adj + adj[-1] + end if _cvc(adj) else adj + end
+
+
 _VOWEL_SOUND_EXC_A = ("uni", "use", "usu", "eu", "one", "once", "uri", "ute")
 _VOWEL_SOUND_EXC_AN = ("hour", "honest", "heir", "honor", "honour")
 
@@ -199,16 +235,24 @@ POS_BY_TAG = {
     "NNO": {"N"}, "NNP": {"NAME", "N"}, "PRN": {"PRON"}, "ADJ": {"ADJ"}, "ADV": {"ADV"},
     "VBT": {"V"}, "VBI": {"V"}, "VBP": {"V"}, "VBL": {"V", "AUX"}, "NUM": {"NUM", "DET"},
     "KUA": {"DET", "NUM", "ADJ"}, "ART": {"DET", "PRON"}, "PPO": {"PREP"}, "CCN": {"CONJ"},
-    "CSN": {"CONJ", "PREP"}, "TAME": {"AUX", "ADV"}, "NEG": {"NEG", "ADV"}, "PRR": {"PRON", "CONJ"},
-    "PRK": {"PRON"}, "PAR": {"X"}, "INT": {"X"}, "SYM": {"X"},
+    "CSN": {"CONJ", "PREP"}, "TAME": {"AUX", "ADV"}, "NEG": {"NEG", "ADV"}, "PRR": {"REL", "PRON", "CONJ"},
+    "PRK": {"PRON"}, "PAR": {"X"}, "INT": {"X"}, "SYM": {"X"}, "PRI": {"PRON", "CONJ", "ADV"},
 }
 # kelas kata kamus -> tag ICON yang diizinkan untuk kata tak dikenal oleh tagger
 TAGS_BY_POS = {
     "N": {"NNO"}, "NAME": {"NNP"}, "V": {"VBT", "VBI", "VBP"}, "ADJ": {"ADJ"},
     "ADV": {"ADV"}, "PREP": {"PPO"}, "PRON": {"PRN"}, "NUM": {"NUM"}, "DET": {"ART", "KUA"},
-    "CONJ": {"CCN", "CSN"}, "AUX": {"TAME"}, "NEG": {"NEG"},
+    "CONJ": {"CCN", "CSN"}, "AUX": {"TAME"}, "NEG": {"NEG"}, "REL": {"PRR"},
 }
-MWE_TAG = {"N": "NNO", "ADV": "ADV", "PREP": "PPO", "CONJ": "CCN", "ADJ": "ADJ", "NAME": "NNP"}
+# kelas kata kamus -> tag yang masih boleh dipilih tagger untuk kata yang SUDAH dikenal (irisan dengan
+# tag yang pernah muncul di treebank); mis. "suka" (V) tidak lagi ditandai ADV
+DICT_TAGS = {
+    "N": {"NNO"}, "NAME": {"NNP"}, "V": {"VBT", "VBI", "VBP", "VBL"}, "ADJ": {"ADJ"}, "ADV": {"ADV"},
+    "PREP": {"PPO", "CSN"}, "PRON": {"PRN", "PRK"}, "NUM": {"NUM"}, "DET": {"ART", "KUA", "PRN", "NUM"},
+    "CONJ": {"CCN", "CSN", "PRR", "PPO"}, "AUX": {"TAME", "ADV"}, "NEG": {"NEG"}, "REL": {"PRR"},
+}
+MWE_TAG = {"N": "NNO", "ADV": "ADV", "PREP": "PPO", "CONJ": "CSN", "ADJ": "ADJ", "NAME": "NNP",
+           "PRON": "PRN", "REL": "PRR", "DET": "KUA", "V": {"VBT", "VBI"}, "AUX": "TAME"}
 
 
 def clean_gkamus_entry(text):
@@ -270,6 +314,38 @@ class Dictionary:
         self.entries = defaultdict(list)
         self.mwe = {}          # tuple kata -> kelas
         self.n_rows = 0
+        self.roots = {}        # akar -> kata kerja berimbuhan (beli -> membeli)
+
+    def build_roots(self, stemmer):
+        """Indeks akar kata kerja agar 'beli', 'dibeli', 'belikan' menemukan entri 'membeli'."""
+        self.roots, self.root_forms = {}, {}
+        for w, ents in self.entries.items():
+            if w.isalpha() and any(p == "V" for _, p in ents):
+                r = stemmer.stem(w)
+                if r != w:
+                    self.roots.setdefault(r, w)
+                    self.root_forms.setdefault((r, self._suffix(w)), w)
+        return self
+
+    @staticmethod
+    def _suffix(w):
+        return "kan" if w.endswith("kan") else ("i" if w.endswith("i") else "")
+
+    def _verb_entry(self, w, st):
+        """Entri verba berakar sama; utamakan akhiran yang sama (diadakan -> mengadakan)."""
+        key = self.root_forms.get((st, self._suffix(w))) or self.roots.get(st)
+        return self.entries[key] if key else None
+
+    def add_tsv(self, path):
+        """Tambahkan entri dari berkas TSV lain (format sama dengan from_tsv)."""
+        extra = Dictionary.from_tsv(path)
+        for w, ents in extra.entries.items():
+            for c, pos in ents:
+                if (c, pos) not in self.entries[w]:
+                    self.entries[w].append((c, pos))
+        self.mwe.update(extra.mwe)
+        self.n_rows += extra.n_rows
+        return self
 
     def add(self, word, cands, pos="?"):
         word = word.lower().strip()
@@ -324,9 +400,13 @@ class Dictionary:
         for key, how in keys:
             ents = self.entries.get(key)
             if ents:
+                if allowed == {"V"} and not any(p in ("V", "?") for _, p in ents) and w in self.roots:
+                    return self._filter(self.entries[self.roots[w]], allowed), "stem"
                 return self._filter(ents, allowed), how
         if stemmer is not None and w.isalpha():
             st = stemmer.stem(w)
+            if st in self.roots and (st not in self.entries or allowed == {"V"}):
+                return self._filter(self._verb_entry(w, st), allowed), "stem"
             if st != w and st in self.entries:
                 return self._filter(self.entries[st], allowed), "stem"
         return [], "none"
@@ -338,6 +418,16 @@ class Dictionary:
             if sel:
                 return list(dict.fromkeys(sel))
         return list(dict.fromkeys(c for c, p in ents))
+
+    def has(self, word, stemmer=None):
+        """True bila kata, akarnya, atau bentuk berimbuhannya ada di kamus."""
+        w = word.lower()
+        if w in self.entries or w in self.roots:
+            return True
+        if stemmer is None or not w.isalpha():
+            return False
+        st = stemmer.stem(w)
+        return st in self.entries or st in self.roots
 
     def pos_of(self, word):
         return {p for _, p in self.entries.get(word.lower(), []) if p != "?"}
@@ -359,7 +449,10 @@ class Dictionary:
             if hit:
                 n, key = hit
                 phrase = " ".join(tokens[i:i + n])
-                tag = MWE_TAG.get(self.mwe[key])
+                tag = set()
+                for p in self.pos_of(" ".join(key)):
+                    v = MWE_TAG.get(p, set())
+                    tag |= {v} if isinstance(v, str) else v
                 if tag:
                     forced[len(out)] = tag
                 out.append(phrase)
@@ -421,6 +514,10 @@ class BigramLM:
     """P(w_i | w_{i-1}) = (C(w_{i-1} w_i) + 1) / (C(w_{i-1}) + V)   (Laplace)."""
 
     BOS, EOS = "<s>", "</s>"
+    interp = None              # (bobot bigram, bobot unigram) -> interpolasi; None -> Laplace
+
+    def __init__(self, interp=None):
+        self.interp = interp
 
     def fit(self, sentences):
         self.uni, self.bi = Counter(), Counter()
@@ -436,7 +533,15 @@ class BigramLM:
         key = (prev, w)
         v = self._cache.get(key)
         if v is None:
-            v = math.log((self.bi.get(key, 0) + 1) / (self.uni.get(prev, 0) + self.V))
+            if self.interp:
+                l2, l1 = self.interp
+                n = self.__dict__.get("N") or self.__dict__.setdefault("N", sum(self.uni.values()))
+                cu = self.uni.get(prev, 0)
+                l2 = l2 if cu else 0.0
+                p = l2 * (self.bi.get(key, 0) / cu if cu else 0.0) + l1 * self.uni.get(w, 0) / n
+                v = math.log(p + (1 - l2 - l1) / self.V)
+            else:
+                v = math.log((self.bi.get(key, 0) + 1) / (self.uni.get(prev, 0) + self.V))
             self._cache[key] = v
         return v
 
@@ -495,6 +600,8 @@ PRONOUN = {  # kata -> (nominatif, akusatif, posesif, orang, jamak)
     "situ": (["there"], ["there"], ["there"], 3, False),
     "seseorang": (["someone"], ["someone"], ["someone's"], 3, False),
     "sesuatu": (["something"], ["something"], ["something's"], 3, False),
+    "kalian": (["you"], ["you"], ["your"], 2, True),
+    "siapa": (["who"], ["who"], ["whose"], 3, False), "apa": (["what"], ["what"], ["what"], 3, False),
 }
 CLITIC_WORDS = {"nya", "ku", "mu"}
 DEMONSTRATIVE = {"itu": ("that", "those"), "ini": ("this", "these"), "tersebut": ("that", "those"),
@@ -516,7 +623,43 @@ QUANT = {  # kata -> (teks Inggris, jamak?)
     "seluruh": ("all", True), "sejumlah": ("several", True), "berbagai": ("various", True),
     "aneka": ("various", True), "sebagian": ("some", True), "kebanyakan": ("most", True),
     "para": ("the", True), "setiap": ("every", False), "tiap": ("every", False),
-    "segala": ("all", True), "sedikit": ("a few", True),
+    "segala": ("all", True), "sedikit": ("a few", True), "banyak sekali": ("so many", True),
+    "salah satu": ("one of the", True), "salah seorang": ("one of the", True),
+    "sepotong": ("a piece of", False), "secangkir": ("a cup of", False), "segelas": ("a glass of", False),
+    "sebotol": ("a bottle of", False), "sepasang": ("a pair of", True), "semacam": ("a kind of", False),
+}
+QUANT_MASS = {"many": "much", "a few": "a little", "so many": "so much", "several": "some"}
+AUXILIARIES = {"should", "am", "is", "are", "was", "were", "do", "does", "did", "will", "can", "could", "may", "might",
+               "must", "cannot"}
+DITRANSITIVE = {"memberi", "memberikan", "beri", "berikan", "mengirim", "kirim", "mengirimkan", "memberitahu"}
+DIRECTION = {"keluar": "out", "kembali": "back", "masuk": "in", "pulang": "home", "menjadi": "into", "pergi": "away"}
+BARE_COMPLEMENT = {"membantu", "bantu", "membiarkan", "biarkan", "membuat", "melihat", "mendengar", "lihat"}
+VERB_TAGS = ("VBT", "VBI", "VBP", "VBL")
+# --- pola kalimat tanya, perintah, dan sapaan -------------------------------------------------
+WH_WORDS = {("di", "mana"): "where", ("ke", "mana"): "where", ("dari", "mana"): "where", ("dimana",): "where",
+            ("kemana",): "where", ("kapan",): "when", ("kenapa",): "why", ("mengapa",): "why",
+            ("bagaimana",): "how", ("berapa", "lama"): "how long", ("jam", "berapa"): "what time",
+            ("pukul", "berapa"): "what time", ("berapa", "banyak"): "how much", ("berapa",): "how much",
+            ("siapa",): "who", ("siapakah",): "who", ("apa",): "what", ("apakah",): "what",
+            ("yang", "mana"): "which one", ("kapankah",): "when", ("dimanakah",): "where",
+            ("di", "manakah"): "where", ("bagaimanakah",): "how", ("berapakah",): "how much"}
+KAH_MODALS = {"bisa", "dapat", "boleh", "mau", "harus", "ingin", "sudah", "akan", "pernah", "perlu", "mampu"}
+POLITE = {"tolong": "please", "mohon": "please", "silakan": "please", "silahkan": "please", "harap": "please"}
+LETS = {"mari", "ayo", "marilah", "ayolah"}
+PHRASES = {   # kalimat utuh / pembuka sebelum koma
+    "terima kasih": "thank you", "terima kasih banyak": "thank you very much", "selamat pagi": "good morning",
+    "selamat siang": "good afternoon", "selamat sore": "good afternoon", "selamat malam": "good evening",
+    "selamat tidur": "good night", "selamat tinggal": "goodbye", "selamat jalan": "goodbye",
+    "selamat datang": "welcome", "selamat": "congratulations", "sampai jumpa": "see you",
+    "sampai jumpa besok": "see you tomorrow", "sampai nanti": "see you later", "apa kabar": "how are you",
+    "bagaimana kabarmu": "how are you", "bagaimana kabar anda": "how are you", "maaf": "sorry",
+    "permisi": "excuse me", "halo": "hello", "hai": "hi", "ya": "yes", "iya": "yes", "tidak": "no",
+    "selamat ulang tahun": "happy birthday", "sama-sama": "you are welcome", "hati-hati": "be careful",
+    "jam berapa sekarang": "what time is it now", "jam berapa ini": "what time is it", "benarkah": "really",
+    "tentu saja": "of course", "tidak apa-apa": "it is all right", "selamat makan": "enjoy your meal",
+    "berapa umurmu": "how old are you", "berapa usiamu": "how old are you", "tidak masalah": "no problem",
+    "untuk apa": "what for", "tidak ada masalah": "no problem", "tidak mungkin": "impossible",
+    "berapa umur kamu": "how old are you", "berapa umur anda": "how old are you", "oke": "okay",
 }
 TENSE_PAST_WORDS = {"sudah", "telah", "pernah"}
 TENSE_FUT_WORDS = {"akan", "bakal"}
@@ -525,7 +668,7 @@ PAST_ADV = {"kemarin", "tadi", "semalam", "dulu", "dahulu"}
 FUT_ADV = {"besok", "nanti", "lusa", "kelak"}
 MODAL_WORDS = {"bisa": "can", "dapat": "can", "mampu": "can", "harus": "must", "mesti": "must",
                "wajib": "must", "boleh": "may", "ingin": "want", "mau": "want", "hendak": "want",
-               "perlu": "need"}
+               "perlu": "need", "seharusnya": "should", "harusnya": "should", "sebaiknya": "should"}
 COPULA_WORDS = {"adalah", "merupakan", "ialah"}
 TIME_NOUNS = {"hari": "day", "minggu": "week", "bulan": "month", "tahun": "year", "pagi": "morning",
               "malam": "night", "sore": "afternoon"}
@@ -534,8 +677,39 @@ AT_PLACES = {"sekolah", "kantor", "pasar", "toko", "pantai", "bandara", "stasiun
 CLAUSE_LABELS = {"S", "SINV", "CP", "RPN", "SBAR", "SBARQ", "SQ", "FRAG"}
 
 
+def parse_number(words):
+    """['tiga', 'puluh', 'lima'] -> 35; None bila bukan bilangan."""
+    total = cur = 0
+    for w in words:
+        if w in NUMBER_WORDS:
+            v = NUMBER_WORDS[w]
+            cur, total = (cur, total) if False else ((0, total + v) if v == 1000 else (cur + v, total))
+        elif w == "belas": cur += 10
+        elif w == "puluh": cur = cur - cur % 10 + (cur % 10) * 10
+        elif w == "ratus": cur = (cur or 1) * 100
+        elif w in ("ribu", "juta", "miliar"):
+            total, cur = total + (cur or 1) * {"ribu": 10 ** 3, "juta": 10 ** 6, "miliar": 10 ** 9}[w], 0
+        else:
+            return None
+    return total + cur
+
+
+def number_en(n):
+    """35 -> thirty-five."""
+    ones = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+            "sixteen seventeen eighteen nineteen").split()
+    tens = "- - twenty thirty forty fifty sixty seventy eighty ninety".split()
+    if n < 20: return ones[n]
+    if n < 100: return tens[n // 10] + ("-" + ones[n % 10] if n % 10 else "")
+    for size, name in ((10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand"), (100, "hundred")):
+        if n >= size:
+            return number_en(n // size) + " " + name + (" " + number_en(n % size) if n % size else "")
+
+
 def num_value(w):
     w = w.lower()
+    if " " in w:
+        return parse_number(w.split())
     if w in NUMBER_WORDS:
         return NUMBER_WORDS[w]
     t = w.replace(".", "").replace(",", ".")
@@ -579,14 +753,49 @@ class Clause:
         return self.plan
 
 
+MODAL_CHAIN = {"can": ("can", ["be", "able", "to"]), "must": ("must", ["have", "to"]),
+               "may": ("may", ["be", "allowed", "to"]), "want": ("want", ["want", "to"]),
+               "need": ("need", ["need", "to"]), "should": ("should", ["should"])}
+
+
 def make_plan(sc, subj):
-    """Rencana verba: (rantai auxiliary, bentuk kata kerja utama)."""
+    """Rencana verba, termasuk kalimat tanya (bantu 'do' bila belum ada kata kerja bantu)."""
+    if sc["modal"] == "should":
+        be = ["be"] if sc["copula"] or sc["passive"] else []
+        return ["should"] + (["not"] if sc["neg"] else []) + be, \
+            "none" if sc["copula"] else ("pp" if sc["passive"] else "base")
+    chain, form = _base_plan(sc, subj)
+    if sc.get("modal_main") and chain and chain[-1] == "to":      # 'mau kopi' -> want coffee
+        chain, form = chain[:-1], "none"
+    if sc.get("question"):
+        if chain and chain[0] == "cannot":
+            chain = ["can", "not"] + chain[1:]
+        if not chain:
+            chain, form = [do_form(sc["tense"], subj)], "base"
+        elif chain[0] not in AUXILIARIES:
+            base = {"wants": "want", "wanted": "want", "needs": "need", "needed": "need", "had": "have"}
+            chain = [do_form(sc["tense"], subj), base.get(chain[0], chain[0])] + chain[1:]
+    return chain, form
+
+
+def _base_plan(sc, subj):
+    """Rantai auxiliary + bentuk kata kerja utama untuk kalimat berita."""
     tense, neg, prog, modal = sc["tense"], sc["neg"], sc["prog"], sc["modal"]
     cop, passive = sc["copula"], sc["passive"]
     pl3 = not (subj.get("plural") or subj.get("person") in (1, 2))
     n = ["not"] if neg else []
     chain, form = [], "base"
-    if modal and not cop and not passive:
+    if modal and (cop or passive):
+        # modal + 'be': harus diperbaiki -> must be repaired
+        m, want = MODAL_CHAIN[modal]
+        if tense == "future": chain = ["will"] + n + want + ["be"]
+        elif modal in ("want", "need"): chain = ([do_form(tense, subj), "not", modal, "to", "be"] if neg else
+                                                 [verb_past(modal) if tense == "past" else
+                                                  (verb_3sg(modal) if pl3 else modal), "to", "be"])
+        else: chain = (["cannot"] if neg and m == "can" and tense != "past" else
+                       [{"can": "could", "may": "might"}.get(m, m) if tense == "past" else m] + n) + ["be"]
+        form = "none" if cop else "pp"
+    elif modal and not cop and not passive:
         want = {"want": "want", "need": "need"}.get(modal)
         if tense == "future":
             ext = {"can": ["be", "able", "to"], "must": ["have", "to"], "may": ["be", "allowed", "to"],
@@ -600,7 +809,7 @@ def make_plan(sc, subj):
         else:
             if modal == "can": chain = ["cannot"] if neg else ["can"]
             elif modal == "may": chain = ["may"] + n
-            elif modal == "must": chain = ["must"] + n
+            elif modal == "must": chain = [do_form("present", subj), "not", "have", "to"] if neg else ["must"]
             else: chain = [do_form("present", subj), "not", want, "to"] if neg else \
                 [verb_3sg(want) if pl3 else want, "to"]
         form = "base"
@@ -643,7 +852,8 @@ def scan_leaves(node, stop_labels=CLAUSE_LABELS, is_root=True):
 def scan_tense(leaves):
     """Penanda kala dalam urutan daun -> dict analisis klausa."""
     sc = {"tense": None, "prog": False, "neg": False, "modal": None, "passive": False,
-          "copula": False, "has_verb": False, "yet": False, "time_tense": None}
+          "copula": False, "has_verb": False, "yet": False, "time_tense": None, "first_verb": None,
+          "exist": False}
     for lf in leaves:
         tag, w = lf.label(), str(lf[0]).lower()
         if tag == "TAME":
@@ -664,12 +874,55 @@ def scan_tense(leaves):
             elif w in FUT_ADV and not sc["time_tense"]: sc["time_tense"] = "future"
         elif tag in ("VBT", "VBI", "VBP", "VBL") and not sc["has_verb"]:
             sc["has_verb"] = True
-            if tag == "VBL" or w in COPULA_WORDS:
+            sc["first_verb"] = (lf[0], tag)
+            if w == "ada":
+                sc["exist"] = sc["copula"] = True
+            elif tag == "VBL" or w in COPULA_WORDS:
                 sc["copula"] = True
             elif w.startswith("di") and tag in ("VBP", "VBT") and len(w) > 4:
                 sc["passive"] = True
     sc["tense"] = sc["tense"] or sc["time_tense"]
     return sc
+
+
+def attach_owner(tree):
+    """Pindahkan pronomina pemilik yang terlepas ke dalam frasa nominanya.
+
+    [VP menggambar [NP rumah baru]] [NP mereka]  ->  [VP menggambar [NP rumah baru mereka]]
+    Tidak berlaku bila pronomina itu subjek klausa berikutnya atau penerima (memberi ... saya).
+    """
+    t = tree.copy(deep=True)
+    pos = t.pos()
+    tags, low = [x for _, x in pos], [str(w).lower() for w, _ in pos]
+    verb_like = VERB_TAGS + ("TAME", "NEG")
+    for i in range(1, len(pos)):
+        if tags[i] != "PRN" or low[i] in ("itu", "ini", "apa", "siapa") or low[i] not in PRONOUN:
+            continue
+        if not (tags[i - 1] == "NNO" or (tags[i - 1] == "ADJ" and i > 1 and tags[i - 2] == "NNO")):
+            continue
+        nxt = tags[i + 1:i + 3] + ["", ""]
+        if nxt[0] in verb_like or (nxt[0] == "ADV" and nxt[1] in verb_like + ("ADJ",)):
+            continue
+        if any(w in DITRANSITIVE for w in low[max(0, i - 4):i]):
+            continue
+        p, q = t.leaf_treeposition(i), t.leaf_treeposition(i - 1)
+        if p[:-2] == q[:-2]:                                  # sudah satu frasa
+            if t[p[:-2]].label() == "PP":
+                t[p[:-1]].set_label("PRK")
+            continue
+        leaf = Tree("PRK", [t[p]])
+        home = q[:-2]
+        if t[home].label() not in ("NP", "PP"):               # adjektiva di dalam ADJP
+            home = home[:-1]
+            at = q[len(home)] + 1
+        else:
+            at = q[-2] + 1
+        node = p[:-1]                                         # hapus dari tempat lama beserta induk kosong
+        while len(node) > 1 and len(t[node[:-1]]) == 1:
+            node = node[:-1]
+        del t[node]
+        t[home].insert(at, leaf)
+    return t
 
 
 class Transferer:
@@ -679,12 +932,53 @@ class Transferer:
         self.T = translator
 
     # -- antarmuka -----------------------------------------------------------
-    def run(self, tree, global_scan):
+    def run(self, tree, global_scan, mode=None, wh=None, wh_copula=False):
+        """mode: None | 'question' | 'imperative'; wh: kata tanya Inggris yang ditaruh di depan."""
         self.unknown = []
+        self.infinitive = False
+        self.words = [str(w).lower() for w in tree.leaves()]
+        self.tags = [t for _, t in tree.pos()]
+        self.pending = mode
+        self.wh_copula = wh_copula
+        self.wh_text = wh if wh_copula else None
         self.global_tense = global_scan["tense"] or "present"
-        root = Clause(dict(global_scan, tense=self.global_tense), tree.label())
+        root = Clause(self._enrich(dict(global_scan, tense=self.global_tense)), tree.label())
         slots = self.node(tree, root, None)
-        return self._put_end_adverbs(slots, root.end_adverbs)
+        slots = self._put_end_adverbs(slots, root.end_adverbs)
+        slots = self._compare(slots)
+        if mode == "question":                       # inversi: kata kerja bantu ke depan subjek
+            k = next((i for i, s in enumerate(slots) if s.kind == "AUX"), None)
+            if k is not None:
+                slots.insert(0, slots.pop(k))
+        if wh and not wh_copula:
+            slots.insert(0, fixed(wh))
+        return slots
+
+    def _enrich(self, sc):
+        """Lengkapi analisis klausa: verba 'be ...' (terlambat -> be late) dan 'mau' + nomina."""
+        if sc["first_verb"] and not sc["copula"] and not sc["passive"]:
+            cands, found = self.T.candidates(*sc["first_verb"])
+            if found and max(cands, key=lambda c: c[1])[0].startswith("be "):
+                sc["copula"] = True
+                sc["be_rest"] = max(cands, key=lambda c: c[1])[0][3:]
+        if sc["modal"] in ("want", "need") and not sc["has_verb"]:
+            sc["modal_main"] = sc["has_verb"] = True
+        return sc
+
+    def _compare(self, slots):
+        """lebih/paling + adjektiva -> bentuk perbandingan (bigger, the biggest)."""
+        out = []
+        for s in slots:
+            if out and out[-1].kind == "CMP" and s.alts and all(t in self.T.adjectives for t, _ in s.alts):
+                sup = out.pop().alts[0][0] == "most"
+                s = Slot([(("the " if sup else "") + comparative(t, sup), sc) for t, sc in s.alts], "X")
+            out.append(s)
+        return out
+
+    def prk_role(self, tok):
+        """Klitika sesudah verba/preposisi adalah objek (melihatnya -> see him), selain itu pemilik."""
+        i = getattr(tok, "idx", 0)
+        return "obj" if i > 0 and self.tags[i - 1] in VERB_TAGS + ("PPO", "CSN") else "poss"
 
     @staticmethod
     def _put_end_adverbs(slots, advs):
@@ -696,7 +990,7 @@ class Transferer:
     def clause_scan(self, node):
         sc = scan_tense(scan_leaves(node))
         sc["tense"] = sc["tense"] or self.global_tense
-        return sc
+        return self._enrich(sc)
 
     # -- penyebaran per jenis simpul ------------------------------------------
     def node(self, node, cl, role):
@@ -762,9 +1056,27 @@ class Transferer:
         if cl.chain_done:
             return []
         cl.chain_done = True
+        sc = cl.scan
+        if self.pending and cl.label not in ("RPN", "CP", "SBAR"):
+            mode, self.pending = self.pending, None
+            if mode == "imperative" and cl.subj is None:
+                cl.plan = (["do", "not"] if sc["neg"] else [], "base")
+                return [fixed(w) for w in cl.plan[0]]
+            sc["question"] = mode == "question"
+        if sc["exist"] and cl.subj is None and cl.label not in ("RPN", "CP", "SBAR"):   # ada X -> there is X
+            cl.plan = ([], "none")
+            if sc["tense"] == "future":
+                out = [fixed("there"), fixed("will", "AUX"), fixed("be")]
+            elif sc["tense"] == "past":
+                out = [fixed("there"), Slot([("was", -0.1), ("were", -0.4)], "AUX")]
+            else:
+                nxt = next((x for x in self.words[self.words.index("ada") + 1:]), "") if "ada" in self.words else ""
+                many = QUANT.get(nxt, ("", False))[1] or (num_value(nxt) or 1) > 1
+                out = [fixed("there"), fixed("are", "AUX") if many else Slot([("is", -0.1), ("are", -0.4)], "AUX")]
+            cl.exist_neg = sc["neg"]
+            return out + ([fixed("no")] if sc["neg"] else [])
         chain, _ = cl.get_plan()
-        out = [fixed(w) for w in chain]
-        return out
+        return [fixed(w, "AUX" if i == 0 and w in AUXILIARIES else "F") for i, w in enumerate(chain)]
 
     # -- daun ------------------------------------------------------------------
     def leaf(self, node, cl, role):
@@ -781,14 +1093,14 @@ class Transferer:
             return self.tame(node, cl)
         if tag in ("VBT", "VBI", "VBP", "VBL"):
             return self.verb(node, cl)
-        if tag == "NNO":
-            return [self.noun_slot(tok, False)]
+        if tag == "NNO" or (tag == "PRN" and role is None):
+            return self.np(Tree("NP", [node]), cl, role or self._role(cl))
         if tag == "NNP":
             return [self.name_slot(tok)]
         if tag == "PRN":
             return [self.pron_slot(tok, role or "obj")]
         if tag in ("PRK",) or (tag == "ART" and w in CLITIC_WORDS):
-            return [self.pron_slot(tok, "poss")]
+            return [self.pron_slot(tok, self.prk_role(tok))]
         if tag == "NUM":
             return [self.num_slot(tok)]
         if tag == "ART":
@@ -796,6 +1108,18 @@ class Transferer:
         if tag == "KUA":
             q = QUANT.get(w)
             return [fixed(q[0])] if q else [self.lex_slot(tok, tag)]
+        i = getattr(tok, "idx", 0)
+        if w == "untuk" and next((x for x in self.tags[i + 1:] if x not in ("ADV", "NEG", "TAME")), None) in VERB_TAGS:
+            self.infinitive = True
+            return [fixed("to")]
+        if w == "dari" and "lebih" in self.words[max(0, i - 4):i]:
+            return [fixed("than")]
+        if w == "kalau" and i and self.tags[i - 1] in VERB_TAGS:
+            return [fixed("that")]
+        if tag == "ADV" and w in ("lebih", "paling"):
+            return [fixed("more" if w == "lebih" else "most", "CMP")]
+        if tag == "PRR" and w != "yang" and self.T.candidates(tok, tag)[1]:
+            return [self.lex_slot(tok, tag)]
         if tag == "PRR":
             return [Slot([("that", -0.2), ("which", -1.0), ("who", -1.2)], "F")]
         return [self.lex_slot(tok, tag)]
@@ -821,13 +1145,21 @@ class Transferer:
         out = []
         first_verb = not cl.seen_verb
         cl.seen_verb = True
+        prev, cl.last_verb = getattr(cl, "last_verb", None), w
+        cl.prev_verb = prev
+        if self.infinitive:                          # untuk + verba -> to + bentuk dasar
+            self.infinitive, cl.chain_done = False, True
+            if w.startswith("di") and tag in ("VBP", "VBT") and len(w) > 4:
+                return [fixed("be"), self.verb_slot(tok, tag, "pp", passive=True)]
+            return [self.verb_slot(tok, tag, "base", passive=False)]
         if not cl.chain_done and first_verb:
             out += self.emit_chain(cl)
         elif not first_verb:
-            # kata kerja kedua dalam klausa yang sama: bentuk dasar
-            return [self.verb_slot(tok, tag, "base", passive=False)]
+            return self.second_verb(tok, tag, cl)
         chain, form = cl.get_plan()
-        if sc["copula"] and (tag == "VBL" or w in COPULA_WORDS):
+        if first_verb and sc.get("be_rest"):
+            return out + [fixed(sc["be_rest"])]
+        if sc["copula"] and (tag == "VBL" or w in COPULA_WORDS or w == "ada"):
             return out
         if form == "none":
             return out
@@ -835,6 +1167,24 @@ class Transferer:
         if sc["passive"]:
             cl.agent_pending = True          # NP langsung setelah verba pasif = agen -> 'by'
         return out
+
+    def second_verb(self, tok, tag, cl):
+        """Verba kedua dalam klausa: sejajar (dan/koma), arah (keluar), atau pelengkap (to + verba)."""
+        w, i = str(tok).lower(), getattr(tok, "idx", 0)
+        before = self.tags[i - 1] if i else None
+        form = cl.get_plan()[1]
+        if before in ("CCN", "PUN") and form in ("base", "3sg", "past", "ing"):
+            return [self.verb_slot(tok, tag, form, passive=False)]
+        if w in DIRECTION and before in VERB_TAGS + ("PRK", "NNO", "PRN", "NNP"):
+            return [fixed(DIRECTION[w])]
+        if w.startswith("di") and tag in ("VBP", "VBT") and len(w) > 4:
+            return [self.verb_slot(tok, tag, "pp", passive=True)]
+        prev = cl.prev_verb or ""
+        if prev in ("pergi", "berhenti", "suka", "menyukai", "terus", "mulai", "menikmati"):
+            return [self.verb_slot(tok, tag, "ing", passive=False)]
+        if prev in BARE_COMPLEMENT:
+            return [self.verb_slot(tok, tag, "base", passive=False)]
+        return [fixed("to"), self.verb_slot(tok, tag, "base", passive=False)]
 
     def verb_slot(self, tok, tag, form, passive):
         cands, found = self.T.candidates(tok, tag)
@@ -844,8 +1194,7 @@ class Transferer:
         alts = []
         for lemma, sc in cands:
             if lemma.startswith("be ") and len(lemma) > 3:   # mis. 'be located'
-                rest = lemma[3:]
-                alts.append((rest if form in ("pp", "base", "past", "3sg", "ing") else rest, sc))
+                alts.append((lemma if form == "base" else lemma[3:], sc))
                 continue
             surf = {"base": lemma, "3sg": verb_3sg(lemma), "past": verb_past(lemma),
                     "pp": verb_pp(lemma), "ing": verb_ing(lemma)}.get(form, lemma)
@@ -875,7 +1224,8 @@ class Transferer:
         w = str(tok)
         cands, found = self.T.candidates(tok, "NNP")
         if found:
-            return Slot(list(cands), "NAME")
+            return Slot([(w if c == w.lower() else (c.capitalize() if c.islower() and w[:1].isupper()
+                          and not self.T.dic.has(w) else c), s) for c, s in cands], "NAME")
         if w[:1].islower():
             w = w[:1].upper() + w[1:]
         return Slot([(w, 0.0)], "NAME")
@@ -884,6 +1234,8 @@ class Transferer:
         w = str(tok).lower()
         if w not in PRONOUN:
             return self.lex_slot(tok, "PRN")
+        if self.wh_text and getattr(tok, "idx", -1) == 0:
+            return fixed(self.wh_text)
         nom, acc, poss, person, plural = PRONOUN[w]
         forms = {"subj": nom, "obj": acc, "poss": poss}.get(role, acc)
         return Slot([(f, -0.1 * i) for i, f in enumerate(forms)], "PRON")
@@ -893,6 +1245,8 @@ class Transferer:
         if w in SINGULAR_DET:
             return fixed(SINGULAR_DET[w])
         v = num_value(w)
+        if " " in w and v is not None:
+            return fixed(number_en(v))
         if v is not None and isinstance(v, float) and v == int(v) and int(v) in NUMBER_EN and not any(c.isdigit() for c in w):
             return fixed(NUMBER_EN[int(v)])
         if w in BIG_NUMBERS:
@@ -912,7 +1266,30 @@ class Transferer:
         return [self.lex_slot(tok, "ART")]
 
     # -- frasa nomina ----------------------------------------------------------
+    def _flatten_np(self, node):
+        """Ratakan FN bersarang bila sisanya hanya pewatas: [FN buku merah] itu; [FN keluarga] yang miskin."""
+        kids = list(node)
+        if not (len(kids) > 1 and isinstance(kids[0], Tree) and kids[0].label() == "NP"):
+            return node
+        if any(_is_preterminal(c) and c.label() == "CCN" for c in kids + list(kids[0])):
+            return node
+        if not any(_is_preterminal(c) and c.label() in ("NNO", "NNP") for c in kids[0]):
+            return node
+        mod = lambda c: ((_is_preterminal(c) and c.label() in ("ART", "PRK", "ADJ", "PRN"))
+                         or self._adj_relative(c) or (c.label() == "NP" and [x for _, x in c.pos()] == ["PRN"]))
+        return Tree("NP", list(kids[0]) + kids[1:]) if all(mod(c) for c in kids[1:]) else node
+
+    @staticmethod
+    def _adj_relative(c):
+        """Klausa relatif yang hanya berisi 'yang' + adjektiva (yang sangat besar)."""
+        if _is_preterminal(c) or c.label() not in CLAUSE_LABELS:
+            return False
+        pos = c.pos()
+        return (len(pos) > 1 and pos[0][1] == "PRR" and pos[-1][1] == "ADJ"
+                and all(t in ("ADJ", "ADV") and str(w).lower() not in ("lebih", "paling") for w, t in pos[1:]))
+
     def np(self, node, cl, role):
+        node = self._flatten_np(node)
         kids = list(node)
         cc = [i for i, c in enumerate(kids)
               if _is_preterminal(c) and c.label() == "CCN" and str(c[0]).lower() in ("dan", "atau", "serta")]
@@ -969,6 +1346,8 @@ class Transferer:
                         parts.append(("POSS", self.pron_slot(tok, "poss")))
                     else:
                         parts.append(("PRON", tok))
+                        if role == "subj" and cl.subj is None and w in PRONOUN:
+                            cl.subj = {"person": PRONOUN[w][3], "plural": PRONOUN[w][4]}
                 elif tag == "ADJ": parts.append(("ADJ", self.lex_slot(tok, "ADJ")))
                 elif tag == "ART":
                     if w in DEMONSTRATIVE: parts.append(("DEM", w))
@@ -976,7 +1355,7 @@ class Transferer:
                     elif w == "para": parts.append(("QUANT", ("the", True)))
                     elif w in SINGULAR_DET: parts.append(("DETA", SINGULAR_DET[w]))
                     else: parts.append(("OTHER", self.art_leaf(tok)))
-                elif tag == "PRK": parts.append(("POSS", self.pron_slot(tok, "poss")))
+                elif tag == "PRK": parts.append(("POSS", self.pron_slot(tok, self.prk_role(tok))))
                 elif tag == "KUA":
                     q = QUANT.get(w)
                     parts.append(("QUANT", q) if q else ("OTHER", [self.lex_slot(tok, tag)]))
@@ -999,6 +1378,8 @@ class Transferer:
                         parts.append(("NPX", sub))
                 elif lab == "ADJP":
                     parts.append(("ADJ", self.adjp(ch, cl)))
+                elif self._adj_relative(ch) and any(p[0] == "N" for p in parts):
+                    parts.append(("ADJ", [self.lex_slot(w, t) for w, t in ch.pos()[1:]]))
                 else:
                     parts.append(("POST", self.node(ch, cl, None)))
         return self._assemble_np(parts, cl, role, coordinated)
@@ -1050,8 +1431,11 @@ class Transferer:
         noun_items = [(c, p) for c, p in parts if c in ("N", "NAME")]
         is_name = all(c == "NAME" for c, _ in noun_items)
         head_slots = self._noun_group(noun_items, plural)
+        if quant is not None and quant[0] in QUANT_MASS and head_slots \
+                and all(is_uncountable(t) for t, _ in head_slots[-1].alts):
+            quant = (QUANT_MASS[quant[0]], quant[1])
         pre = []
-        if deta is not None:
+        if deta is not None and dem is None:
             pre.append(fixed(deta))
         if dem is not None:
             pre.append(fixed(DEMONSTRATIVE[dem][1 if plural else 0]))
@@ -1069,11 +1453,17 @@ class Transferer:
         # artikel bila tidak ada penentu
         art = []
         has_det = any(x is not None for x in (dem, poss, quant, num, deta))
+        if getattr(cl, "exist_neg", False):              # 'there is no X': tanpa artikel
+            has_det, cl.exist_neg = True, False
+        if head_slots and all(t in NO_ARTICLE for t, _ in head_slots[-1].alts):
+            has_det = True
         if not has_det and not is_name:
             head_lemmas = [t for t, _ in head_slots[-1].alts] if head_slots else []
             unc = bool(head_lemmas) and all(is_uncountable(t) for t in head_lemmas)
             if plural or unc:
                 art = [Slot([("", -0.3), ("the", -1.3)], "ART")]
+            elif self.wh_copula:                         # 'di mana stasiun' -> where is the station
+                art = [Slot([("the", -0.2), ("a", -2.5)], "ART")]
             elif role == "subj":
                 art = [Slot([("the", -0.5), ("a", -0.9)], "ART")]
             elif role == "pp":
@@ -1138,7 +1528,7 @@ class Transferer:
                 if ch.label() == "PPO" and str(ch[0]).lower() == "di":
                     out.append(fixed("at" if head in AT_PLACES else "in"))
                 elif ch.label() == "PPO":
-                    out.append(self.lex_slot(ch[0], "PPO"))
+                    out += self.leaf(ch, cl, None)
                 else:
                     out += self.leaf(ch, cl, "obj")
             else:
@@ -1237,6 +1627,8 @@ class Translator:
     def __init__(self, tagger, parser, dictionary, ibm, lm, ibm_alpha=0.7, w_lm=1.0):
         self.tagger, self.parser, self.dic, self.ibm, self.lm = tagger, parser, dictionary, ibm, lm
         self.stemmer = StemmerWrapper()
+        self.dic.build_roots(self.stemmer)
+        self.adjectives = {c for ents in self.dic.entries.values() for c, p in ents if p == "ADJ"}
         self.ibm_alpha, self.w_lm = ibm_alpha, w_lm
         self._cand_cache = {}
 
@@ -1300,13 +1692,43 @@ class Translator:
                 else:
                     new_items.append(items[i]); i += 1
             items = new_items
+        # bilangan majemuk: tiga puluh lima -> satu token NUM
+        nums, k = [], 0
+        unit = lambda x: x[0].lower() in NUMBER_WORDS or x[0].lower() in ("belas", "puluh", "ratus", "ribu", "juta", "miliar")
+        while k < len(items):
+            e = k
+            while e < len(items) and unit(items[e]):
+                e += 1
+            if e - k > 1 and any(x[0].lower() not in NUMBER_WORDS for x in items[k:e]):
+                nums.append((" ".join(x[0] for x in items[k:e]), False, "NUM"))
+                k = e
+            else:
+                nums.append(items[k])
+                k += 1
+        items = nums
+        # partikel -kah/-lah dan proklitika ku-/kau-: bisakah -> bisa; kulakukan -> ku lakukan
+        pre = []
+        for t, r, f in items:
+            low = t.lower()
+            if f is None and t.isalpha() and len(t) > 5 and low not in self.dic:
+                if low.endswith(("kah", "lah")) and self._known(low[:-3]):
+                    t, low = t[:-3], low[:-3]
+                cut = 2 if low.startswith("ku") else (3 if low.startswith("kau") else 0)
+                if cut and len(low) > cut + 2 and self.dic.pos_of(low[cut:]) <= {"V"} \
+                        and (low[cut:] in self.dic.roots or self.stemmer.stem(low[cut:]) in self.dic.roots):
+                    at = len(pre) - 1 if pre and pre[-1][0].lower() in MODAL_WORDS else len(pre)
+                    pre.insert(at, ("aku" if cut == 2 else "kau", False, "PRN"))
+                    t, f = t[cut:], {"VBT", "VBI"}
+            pre.append((t, r, f))
+        items = pre
         # pemisahan klitika: bukunya -> buku nya
         out = []
         for t, r, f in items:
             low = t.lower()
             if f is None and t.isalpha() and len(t) > 4 and not self._known(low):
                 for c in CLITICS_SPLIT:
-                    if low.endswith(c) and self._known(low[:-len(c)]):
+                    if low.endswith(c) and len(low) - len(c) > 2 and \
+                            (self._known(low[:-len(c)]) or self.dic.has(low[:-len(c)], self.stemmer)):
                         out.append((t[:-len(c)], r, None))
                         out.append((c, False, "PRK"))
                         break
@@ -1322,6 +1744,169 @@ class Translator:
     def _known(self, low):
         return low in self.dic or self.tagger.is_known(low)
 
+    # -- kalimat tanya, perintah, ajakan --------------------------------------------
+    def analyze_form(self, words, redup, forced):
+        """Kenali bentuk kalimat sebelum penguraian.
+
+        Mengembalikan dict: words/redup/forced (kalimat berita yang akan diurai), mode ('question' |
+        'imperative' | None), wh (kata tanya Inggris), wh_copula ('apa itu' -> what is that), prefix.
+        """
+        items = [(w, r, forced.get(i)) for i, (w, r) in enumerate(zip(words, redup))]
+        end = [items.pop()] if items and is_punct(items[-1][0]) else []
+        low = [w.lower() for w, _, _ in items]
+        info = {"mode": None, "wh": None, "wh_copula": False, "prefix": ""}
+
+        def done():
+            its = items + end
+            info["words"], info["redup"] = [x[0] for x in its], [x[1] for x in its]
+            info["forced"] = {i: x[2] for i, x in enumerate(its) if x[2]}
+            return info
+
+        if len(items) > 1 and low[0] in ("itu", "ini"):
+            items[0] = (items[0][0], items[0][1], "PRN")
+        if len(items) < 2:
+            if items and self._starts_with_verb(low[0]):
+                info["mode"] = "imperative"
+            return done()
+        asks = bool(end) and "?" in end[0][0]
+        for i, w in enumerate(low):
+            if MODAL_WORDS.get(w) == "should":
+                items[i] = (items[i][0], items[i][1], "TAME")
+        if MODAL_WORDS.get(low[0]) == "should" and (low[1] in PRONOUN or items[1][0][:1].isupper()):
+            items[0], items[1] = items[1], items[0]
+            low[0], low[1] = low[1], low[0]
+        if asks:
+            return self._question(items, low, info, done)
+        # ajakan dan permintaan
+        if low[0] in LETS:
+            k = 2 if low[1] == "kita" else 1
+            if len(items) > k:
+                items[:] = items[k:]
+                info.update(mode="imperative", prefix="let's")
+            return done()
+        if low[0] in POLITE and len(items) > 1:
+            items[:] = items[1:]
+            low = low[1:]
+            info["prefix"] = "please"
+            if low[0] != "jangan":
+                info["mode"] = "imperative"
+                return done()
+        if low[0] == "jangan" and len(items) > 1:
+            never = low[1] == "pernah" and len(items) > 2
+            items[:] = items[2 if never else 1:]
+            info.update(mode="imperative", prefix=(info["prefix"] + (" never" if never else " do not")).strip())
+            return done()
+        if self._starts_with_verb(low[0]):
+            info["mode"] = "imperative"
+        return done()
+
+    def _starts_with_verb(self, w):
+        """Kata kerja dasar/-kan/-i di awal kalimat (tanpa subjek) = kalimat perintah."""
+        if w == "ada" or w.startswith(("di", "ter")) and w not in self.dic.roots:
+            return False
+        pos = self.dic.pos_of(w)
+        if pos:
+            return pos == {"V"}
+        return w in self.dic.roots or self.stemmer.stem(w) in self.dic.roots and not w.endswith("an") \
+            or w.endswith("kan") and self.stemmer.stem(w) in self.dic.roots
+
+    def _question(self, items, low, info, done):
+        info["mode"] = "question"
+        if low[0] in ("siapa yang", "apa yang"):           # MWE dipisah lagi pada kalimat tanya
+            items[0:1] = [(items[0][0].split()[0], False, None), ("yang", False, None)]
+            low[0:1] = low[0].split()
+        person = lambda i: i < len(items) and (low[i] in PRONOUN and low[i] not in ("itu", "ini", "apa", "siapa")
+                                               or items[i][0][:1].isupper() and i > 0
+                                               and not self.dic.pos_of(low[i]) - {"NAME"})
+        # bisa(kah) kamu ... -> kamu bisa ...
+        if low[0] in KAH_MODALS and person(1):
+            items[0], items[1] = items[1], items[0]
+            return done()
+        if low[0] in KAH_MODALS and self._starts_with_verb(low[1]):
+            items.insert(0, ("saya" if low[0] == "boleh" else "kamu", False, "PRN"))
+            return done()
+        if low[0] == "apakah" or (low[0] == "apa" and low[1] != "yang" and person(1)):
+            if len(items) == 2 and low[1] in ("itu", "ini"):
+                info.update(mode=None, wh="what", wh_copula=True)
+                items[:] = [("apa", False, "PRN"), ("adalah", False, None), (items[1][0], False, "PRN")]
+                return done()
+            items[:] = items[1:]
+            return done()
+        # buku apa (yang) ... -> what book ...
+        if low[1] in ("apa", "apa yang") and "N" in self.dic.pos_of(low[0]) and len(items) > 2:
+            noun = max(self.candidates(low[0], "NNO")[0], key=lambda c: c[1])[0]
+            rest = items[3 if low[2] == "yang" else 2:]
+            if rest and any(x in VERB_TAGS for x in self.tag([x[0] for x in rest], {})):
+                items[:] = rest
+                info["wh"] = "what " + noun
+                return done()
+        # cari kata tanya di awal atau di akhir kalimat
+        hit = None
+        for n in (2, 1):
+            for start in (0, len(items) - n):
+                key = tuple(low[start:start + n])
+                joined = tuple(" ".join(key).split())
+                if start >= 0 and hit is None and joined in WH_WORDS:
+                    hit = (start, n, WH_WORDS[joined])
+        if hit is None:                                   # MWE 'di mana' sudah menjadi satu token
+            return done()
+        start, n, wh = hit
+        rest = items[:start] + items[start + n:]
+        if start == 0 and wh not in ("who", "what") and len(rest) > 1 and rest[0][0].lower() == "yang":
+            rest = rest[1:]
+        rlow = [x[0].lower() for x in rest]
+        if not rest:
+            return done()
+        if wh == "how much" and start == 0:
+            if rlow[0] in ("harga", "biaya") and len(rest) > 1:
+                rest, rlow = rest[1:], rlow[1:]
+                info["copula_only"] = True
+            elif rlow[0] in ("umur", "usia") and len(rest) > 1:
+                rest, rlow, wh = rest[1:], rlow[1:], "how old"
+                info["copula_only"] = True
+            else:
+                cands, found = self.candidates(rlow[0], "NNO")
+                if found and "N" in self.dic.pos_of(rlow[0]):
+                    noun = max(cands, key=lambda c: c[1])[0]
+                    wh = "how much " + noun if is_uncountable(noun) and noun != "time" else "how many " + pluralize(noun)
+                    rest = rest[2 if len(rest) > 2 and rlow[1] == "yang" else 1:]
+                    rlow = [x[0].lower() for x in rest]
+                    if not rest:
+                        info.update(mode=None, prefix=wh)
+                        items[:] = items[:1]
+                        return done()
+        if wh in ("who", "what") and rlow[0] == "yang":
+            rest, rlow = rest[1:], rlow[1:]
+            if not rest:
+                return done()
+            subj_next = (rlow[0] in PRONOUN or self.dic.pos_of(rlow[0]) & {"N", "NAME"}
+                         or rest[0][0][:1].isupper() and not self.dic.has(rlow[0], self.stemmer))
+            if not subj_next:                             # siapa yang datang -> who comes
+                items[:] = [("siapa" if wh == "who" else "apa", False, "PRN")] + rest
+                info["mode"] = None
+                return done()
+        ws = [x[0] for x in rest]
+        fc = {i: x[2] for i, x in enumerate(rest) if x[2]}
+        tags = self.tag(ws, fc)
+        verbal = any(t in VERB_TAGS + ("TAME",) for t in tags)
+        if wh in ("why", "how", "when") and "ADJ" in tags or \
+                len(rest) > 1 and rlow[0] in PRONOUN and rlow[0] not in ("itu", "ini"):
+            verbal = True
+        if wh == "who" and start == 0 and tags[0] in VERB_TAGS + ("TAME",):
+            items[:] = [("siapa", False, "PRN")] + rest
+            info["mode"] = None
+            return done()
+        if verbal and not info.pop("copula_only", False):
+            items[:] = rest
+            info["wh"] = wh
+            return done()
+        if wh == "who" and rlow[0] == "nama":
+            wh = "what"
+        only_dem = len(rest) == 1 and rlow[0] in ("itu", "ini") or len(rest) == 1 and rlow[0] in PRONOUN
+        info.update(mode=None, wh=wh, wh_copula=True)
+        items[:] = [("apa", False, "PRN"), ("adalah", False, None)] + ([(rest[0][0], False, "PRN")] if only_dem else rest)
+        return done()
+
     # -- tagging dengan bantuan kamus untuk kata tak dikenal ----------------------
     def tag(self, words, forced):
         allowed = dict(forced)
@@ -1332,15 +1917,33 @@ class Translator:
                 allowed[i] = CLOSED_CLASS[w.lower()]
                 continue
             rare = self.tagger.word_count.get(w.lower(), 0) <= RARE_COUNT
-            if not self.tagger.is_known(w) or rare:
+            if self.tagger.is_known(w) and not rare:
+                # kata dikenal: buang tag treebank yang bertentangan dengan kamus
+                want = set()
+                for p in self.dic.pos_of(w):
+                    want |= DICT_TAGS.get(p, set())
+                if w[:1].isupper() and i > 0:
+                    want.add("NNP") if want else None
+                pos = self.dic.pos_of(w)
+                seen = want & self.tagger.word_tags.get(w.lower(), set())
+                want = seen or (want if pos and pos <= {"ADJ", "V"} else set())
+                if want:
+                    allowed[i] = want
+            else:
                 pos = self.dic.pos_of(w)
                 if not pos:
                     st = self.stemmer.stem(w.lower())
-                    pos = self.dic.pos_of(st) if st != w.lower() else set()
+                    if st in self.dic.roots or w.lower() in self.dic.roots:
+                        pos = {"V"} if not w.lower().endswith("an") or w.lower().endswith("kan") else {"N"}
+                    else:
+                        pos = self.dic.pos_of(st) if st != w.lower() else set()
+                        if pos and w.lower().endswith("kan"):
+                            pos = {"V"}
                 tags = set()
                 for p in pos:
                     tags |= TAGS_BY_POS.get(p, set())
-                if w[:1].isupper() and i > 0 and not tags:
+                derived = len(w) > 6 and w.lower().startswith(("pe", "ke", "me", "ber", "ter", "di")) or w.lower().endswith("an")
+                if w[:1].isupper() and not tags and (i > 0 or not (self.tagger.is_known(w) or derived)):
                     tags = {"NNP"}
                 if tags:
                     allowed[i] = tags
@@ -1371,6 +1974,13 @@ class Translator:
         if sentence is None or not str(sentence).strip():
             res["warnings"].append("Masukan kosong.")
             return res
+        phrase = self._phrase(sentence)
+        if phrase:
+            res.update(phrase, ms=(time.time() - t0) * 1000)
+            return res
+        parts = self._split_sentence(sentence)
+        if parts:
+            return self._join(res, parts, t0)
         words, redup, forced = self.preprocess(sentence)
         content = [w for w in words if not is_punct(w)]
         if not content:
@@ -1383,11 +1993,13 @@ class Translator:
             words = words + ["."]
             redup = redup + [False]
             res["warnings"].append("Tanda baca akhir tidak ada; titik ditambahkan otomatis.")
+        info = self.analyze_form(words, redup, forced)
+        words, redup, forced = info["words"], info["redup"], info["forced"]
         tags = self.tag(words, forced)
-        res["tokens"], res["tags"] = words, tags
+        res["tokens"], res["tags"], res["form"] = words, tags, info["mode"] or ("question" if info["wh"] else None)
         for w, t in zip(words, tags):
             if not is_punct(w) and not self.tagger.is_known(w) and w.lower() not in self.dic \
-                    and self.stemmer.stem(w.lower()) not in self.dic and t != "NNP" and t != "NUM":
+                    and not self.dic.has(w, self.stemmer) and t != "NNP" and t != "NUM":
                 res["unknown"].append(w)
         tree, prob = self.parser.parse(tags)
         if tree is None:
@@ -1405,7 +2017,9 @@ class Translator:
         gscan = scan_tense(scan_leaves(t2))
         res["tense"] = gscan["tense"] or "present"
         tr = Transferer(self)
-        slots = tr.run(t2, gscan)
+        slots = tr.run(attach_owner(t2), gscan, info["mode"], info["wh"], info["wh_copula"])
+        if info["prefix"]:
+            slots.insert(0, fixed(info["prefix"]))
         path, score = generate(slots, self.lm, w_lm=self.w_lm)
         res["english"] = realize(path)
         res["slots"] = slots
@@ -1414,6 +2028,46 @@ class Translator:
             res["warnings"].append("Kata tidak dikenal (dibiarkan apa adanya): " + ", ".join(res["unknown"]))
         res["ok"] = True
         res["ms"] = (time.time() - t0) * 1000
+        return res
+
+    def _phrase(self, sentence):
+        """Sapaan dan ungkapan tetap (seluruh kalimat)."""
+        toks = basic_tokenize(normalize_text(sentence))
+        body = [w for w in toks if not is_punct(w)]
+        en = PHRASES.get(" ".join(body).lower())
+        if not en or any(is_punct(w) for w in toks[:len(body)]):
+            return None
+        end = [w for w in toks[len(body):]][:1] or ["."]
+        return {"english": realize([en] + end), "tokens": body + end, "tags": self.tag(body + end, {}), "ok": True}
+
+    def _split_sentence(self, sentence):
+        """Pisahkan beberapa kalimat ('A. B.') dan pembuka ('Maaf, ...'). None bila kalimat tunggal."""
+        text = normalize_text(sentence)
+        bits = [b for b in re.split(r"(?<=[.!?])\s+(?=[A-Z\"])", text) if any(c.isalpha() for c in b)]
+        if len(bits) > 1 and all(len(b.split()[-1]) > 3 for b in bits[:-1]):
+            return bits
+        m = re.match(r"^([^,]+),\s*(\w.*)$", text)
+        if m and m.group(1).lower() in PHRASES:
+            return [m.group(1) + ",", m.group(2)]
+        m = re.match(r"^(maaf)\s+(\w.*\s.*)$", text, flags=re.I)
+        return [m.group(1) + ",", m.group(2)] if m else None
+
+    def _join(self, res, parts, t0):
+        out = []
+        for p in parts:
+            r = self.translate(p)
+            eng = r["english"]
+            if out and out[-1].endswith(",") and eng and eng.split()[0] != "I" and \
+                    not any(t == "NNP" for t in r["tags"][:1]):
+                eng = eng[0].lower() + eng[1:]
+            out.append(eng)
+            res["tokens"], res["tags"] = res["tokens"] + r["tokens"], res["tags"] + r["tags"]
+            res["unknown"] += r["unknown"]
+            res["warnings"] += [w for w in r["warnings"] if w not in res["warnings"]]
+            res["fallback"] = res["fallback"] or r["fallback"]
+            if r["tree"] is not None and res["tree"] is None:
+                res["tree"], res["tree_prob"], res["tense"] = r["tree"], r["tree_prob"], r["tense"]
+        res.update(english=" ".join(out), ok=True, ms=(time.time() - t0) * 1000)
         return res
 
     def _fallback(self, words, tags, redup):

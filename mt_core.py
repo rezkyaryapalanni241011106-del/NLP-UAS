@@ -175,6 +175,123 @@ class HMMTagger:
         return out[::-1]
 
 
+class TrigramTagger(HMMTagger):
+    """HMM trigram (perbaikan dari HMMTagger).
+
+    Tambahan terhadap HMM bigram:
+      * transisi P(t_i | t_{i-2}, t_{i-1}) dengan interpolasi terhapus (Brants, 2000);
+      * ciri bentuk huruf P(bentuk | tag): kapital / huruf kecil / singkatan / bukan huruf;
+      * kata tak dikenal ditebak dari akhiran (1-5 huruf) dan awalan (2-4 huruf).
+    """
+
+    RARE, BETA, BEAM = 5, 10.0, 12.0
+
+    @staticmethod
+    def _shape(word, position):
+        if not word[0].isalpha():
+            return "o" + ("0" if position == 0 else "")
+        s = "U" if len(word) > 1 and word.isupper() else ("C" if word[0].isupper() else "l")
+        return s + ("0" if position == 0 else "")
+
+    def fit(self, tagged_sentences):
+        super().fit(tagged_sentences)
+        # bentuk huruf; kata pertama dihitung terpisah karena selalu berhuruf kapital
+        sc, st, shapes = Counter(), Counter(), set()
+        for sent in tagged_sentences:
+            for i, (w, t) in enumerate(sent):
+                h = self._shape(w, i)
+                sc[(h, t)] += 1; st[(i == 0, t)] += 1; shapes.add(h)
+        self.log_shape = {(h, t): math.log((sc[(h, t)] + 0.1) / (st[(h.endswith("0"), t)] + 0.5))
+                          for h in shapes for t in self.tags}
+        # distribusi tag menurut akhiran/awalan, dari kata jarang
+        self.affix, self.rare_tag = defaultdict(Counter), Counter()
+        for sent in tagged_sentences:
+            for w, t in sent:
+                lw = w.lower()
+                if self.word_count[lw] <= self.RARE and lw.isalpha():
+                    self.rare_tag[t] += 1
+                    for k in range(1, min(5, len(lw)) + 1): self.affix["S" + lw[-k:]][t] += 1
+                    for k in range(2, 5): self.affix["P" + lw[:k]][t] += 1
+        # transisi trigram + interpolasi terhapus
+        uni, bi, tri, c1, c2 = Counter(), Counter(), Counter(), Counter(), Counter()
+        for sent in tagged_sentences:
+            q = [self.START, self.START] + [t for _, t in sent] + [self.END]
+            for a, b, c in zip(q, q[1:], q[2:]):
+                uni[c] += 1; bi[(b, c)] += 1; tri[(a, b, c)] += 1; c1[b] += 1; c2[(a, b)] += 1
+        n, lam = sum(uni.values()), [0.0, 0.0, 0.0]
+        for (a, b, c), f in tri.items():
+            v = [(f - 1) / (c2[(a, b)] - 1) if c2[(a, b)] > 1 else 0.0,
+                 (bi[(b, c)] - 1) / (c1[b] - 1) if c1[b] > 1 else 0.0, (uni[c] - 1) / (n - 1)]
+            lam[v.index(max(v))] += f
+        self.lam = [x / sum(lam) for x in lam]
+        states = [self.START] + self.tags
+        self.log_tri = {}
+        for a in states:
+            for b in states:
+                for c in self.tags + [self.END]:
+                    p = (self.lam[0] * (tri[(a, b, c)] / c2[(a, b)] if c2[(a, b)] else 0.0)
+                         + self.lam[1] * (bi[(b, c)] / c1[b] if c1[b] else 0.0) + self.lam[2] * uni[c] / n)
+                    self.log_tri[(a, b, c)] = math.log(p + 1e-9)
+        self._cache = {}
+        return self
+
+    def _affix_scores(self, lw):
+        if lw in self._cache:
+            return self._cache[lw]
+        n = sum(self.rare_tag.values())
+        p = {t: self.rare_tag[t] / n for t in self.tags}
+        for keys in (["S" + lw[-k:] for k in range(1, min(5, len(lw)) + 1)],
+                     ["P" + lw[:k] for k in range(2, 5) if len(lw) > k]):
+            for key in keys:
+                cnt = self.affix.get(key)
+                if not cnt:
+                    break
+                m = sum(cnt.values())
+                p = {t: (cnt[t] + self.BETA * p[t]) / (m + self.BETA) for t in self.tags}
+        res = {t: math.log(p[t] + 1e-9) - math.log((self.rare_tag[t] + 1) / n) for t in self.tags}
+        self._cache[lw] = res
+        return res
+
+    def emission(self, word, position, tag):
+        low = word.lower()
+        shape = self.log_shape.get((self._shape(word, position), tag), -3.0)
+        if low in self.vocab:
+            return self.log_emit.get((low, tag), math.log(self.k_emit)) + shape
+        if low.isalpha():
+            return self._affix_scores(low)[tag] + shape
+        return super().emission(word, position, tag)
+
+    def tag(self, tokens, forced=None):
+        if not tokens:
+            return []
+        forced = {i: ({v} if isinstance(v, str) else set(v)) for i, v in (forced or {}).items()}
+        V, back = {(self.START, self.START): 0.0}, []
+        for i, w in enumerate(tokens):
+            cand = [t for t in self.tags if i not in forced or t in forced[i]] or self.tags
+            em = {t: self.emission(w, i, t) for t in cand}
+            top = max(em.values())
+            cand = [t for t in cand if em[t] > top - self.BEAM]
+            new, bp = {}, {}
+            for (a, b), v in V.items():
+                for t in cand:
+                    x = v + self.log_tri[(a, b, t)] + em[t]
+                    if x > new.get((b, t), -1e18):
+                        new[(b, t)], bp[(b, t)] = x, a
+            V = new
+            back.append(bp)
+        k = max(V, key=lambda s: V[s] + self.log_tri[(s[0], s[1], self.END)])
+        out = [k[1]]
+        for i in range(len(tokens) - 1, 0, -1):
+            k = (back[i][k], k[0])
+            out.append(k[1])
+        return out[::-1]
+
+    def __getstate__(self):
+        d = dict(self.__dict__)
+        d["_cache"] = {}
+        return d
+
+
 # ----------------------------------------------------------------------------
 # 3. PCFG, CNF, PROBABILISTIC CYK
 # ----------------------------------------------------------------------------
