@@ -8,9 +8,8 @@ berformat sama dan dapat ditukar dengan data asli tanpa mengubah kode lain:
 
   data/kamus_id_en.tsv            kamus dwibahasa (kata<TAB>arti1|arti2<TAB>KELAS)
   data/korpus_paralel_latih.tsv   pasangan kalimat ID-EN untuk IBM Model 1 dan bigram
-  data/uji_terjemahan_200.tsv     200 pasang uji (tidak ada di data latih), tag acuan
+  data/uji_terjemahan_200.tsv     200 pasang uji templat (tidak ada di data latih), tag acuan
   data/uji_aplikasi_skenario.json skenario uji fungsi aplikasi (black box)
-  data/pembagian_verifikasi.csv   pembagian 20 kalimat uji per anggota kelompok
 
 Semua kalimat dibangkitkan dari templat bertata bahasa eksplisit (bukan dari
 mt_transfer), sehingga acuan terjemahan tidak bergantung pada kode sistem.
@@ -843,15 +842,6 @@ def build_all(outdir, seed=2026, n_train=3000, n_test=200):
     with open(os.path.join(outdir, "uji_aplikasi_skenario.json"), "w", encoding="utf-8") as f:
         json.dump([{"id": a, "kategori": b, "masukan": c, "harapan": d, "cek": e}
                    for a, b, c, d, e in SCENARIOS], f, ensure_ascii=False, indent=2)
-    members = ["Anggota 1", "Anggota 2", "Anggota 3", "Anggota 4", "Anggota 5",
-               "Anggota 6", "Anggota 7", "Anggota 8", "Anggota 9", "Anggota 10"]
-    with open(os.path.join(outdir, "pembagian_verifikasi.csv"), "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["anggota", "id_uji", "indonesia", "acuan_inggris", "acuan_benar(ya/tidak)", "catatan_koreksi"])
-        for k, m in enumerate(members):
-            for j in range(20):
-                idx = k * 20 + j
-                w.writerow([m, "T%03d" % (idx + 1), test[idx][0], test[idx][1], "", ""])
     return len(train), len(test)
 
 

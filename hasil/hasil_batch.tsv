@@ -1,34 +1,34 @@
 indonesia	inggris	label_kelas_kata	kala	waktu_ms	peringatan
-Saya membeli buku merah.	I buy a red book.	PRN VBT NNO ADJ PUN	present	1.5	
-Mereka makan nasi.	They eat rice.	PRN VBI NNO PUN	present	0.7	
-Dia membeli mobil baru.	He bought a new car.	PRN VBT NNO ADJ PUN	present	127.7	
-Buku saya merah.	My book is red.	NNO PRN ADJ PUN	present	0.7	
-Anak itu bermain bola.	That child plays the ball.	NNO ART VBI NNO PUN	present	28.2	
+Saya membeli buku merah.	I buy a red book.	PRN VBT NNO ADJ PUN	present	1.4	
+Mereka makan nasi.	They eat rice.	PRN VBI NNO PUN	present	0.6	
+Dia membeli mobil baru.	He bought a new car.	PRN VBT NNO ADJ PUN	present	113.5	
+Buku saya merah.	My book is red.	NNO PRN ADJ PUN	present	0.6	
+Anak itu bermain bola.	That child plays the ball.	NNO ART VBI NNO PUN	present	23.8	
 Saya membeli dua buku.	I buy two books.	PRN VBT NUM NNO PUN	present	0.9	
-Kemarin kami menonton film.	Yesterday we watched a movie.	ADV PRN VBT NNO PUN	past	1.0	
+Kemarin kami menonton film.	Yesterday we watched a movie.	ADV PRN VBT NNO PUN	past	0.9	
 Saya akan membaca buku itu.	I will read that book.	PRN TAME VBT NNO ART PUN	future	1.2	
-Budi sedang makan roti.	Budi is eating bread.	NNP TAME VBI NNO PUN	present	0.8	
+Budi sedang makan roti.	Budi is eating bread.	NNP TAME VBI NNO PUN	present	0.7	
 Saya tidak minum kopi.	I do not drink coffee.	PRN NEG VBT NNO PUN	present	0.6	
-Kemarin Siti tidak membeli buku.	Yesterday Siti did not buy a book.	ADV NNP NEG VBT NNO PUN	past	1.2	
-Mereka tidak akan datang.	They will not come.	PRN NEG TAME VBI PUN	future	0.5	
+Kemarin Siti tidak membeli buku.	Yesterday Siti did not buy a book.	ADV NNP NEG VBT NNO PUN	past	1.1	
+Mereka tidak akan datang.	They will not come.	PRN NEG TAME VBI PUN	future	0.4	
 Rumah itu besar.	That house is big.	NNO ART ADJ PUN	present	0.5	
 Buku ini sangat mahal.	This book is very expensive.	NNO ART ADV ADJ PUN	present	1.0	
-Dia adalah seorang guru.	He is a teacher.	PRN VBL NUM NNO PUN	present	0.6	
-Kemarin rumah itu dibangun oleh ayah saya.	Yesterday that house was built by my father.	ADV NNO ART VBP PPO NNO PRN PUN	past	7.1	
-Saya bisa berenang.	I can swim.	PRN TAME VBI PUN	present	0.5	
+Dia adalah seorang guru.	He is a teacher.	PRN VBL NUM NNO PUN	present	0.5	
+Kemarin rumah itu dibangun oleh ayah saya.	Yesterday that house was built by my father.	ADV NNO ART VBP PPO NNO PRN PUN	past	6.3	
+Saya bisa berenang.	I can swim.	PRN TAME VBI PUN	present	0.4	
 Dia ingin membeli sepatu.	He wants to buy a shoe.	PRN TAME VBT NNO PUN	present	0.6	
-Anak-anak itu belajar.	Those children study.	NNO ART VBI PUN	present	0.6	
-Rumahku besar.	My house is big.	NNO PRK ADJ PUN	present	23.6	
-Saya membeli apel dan jeruk.	I buy an apple and an orange.	PRN VBT NNO CCN NNO PUN	present	1.1	
-Mereka makan nasi di rumah saya.	They eat rice in my house.	PRN VBI NNO PPO NNO PRN PUN	present	3.8	
-Saya membeli xylofonia.	I bought a xylofonia.	PRN VBT NNO PUN	present	25.3	Kata tidak dikenal (dibiarkan apa adanya): xylofonia
-Saya membeli buku merah di toko besar itu dan kemudian saya membaca buku itu di rumah saya sampai malam hari ini.	I bought a red book at the big store and then I read that book in my house to the night today.	PRN VBT NNO ADJ PPO NNO ADJ ART CCN CCN PRN VBT NNO ART PPO NNO PRN PPO NNO ADV PUN	present	488.6	Kalimat melebihi batas 15 kata (20 kata); kualitas hasil dapat menurun.
-SAYA MEMBELI BUKU.	I buy a book.	PRN VBT NNO PUN	present	0.6	
-Saya   membeli    buku  merah .	I buy a red book.	PRN VBT NNO ADJ PUN	present	0.9	
-Dia makan nasi	He eats rice.	PRN VBI NNO PUN	present	0.6	Tanda baca akhir tidak ada; titik ditambahkan otomatis.
-Saya membeli 3 buku.	I buy 3 books.	PRN VBT NUM NNO PUN	present	0.8	
-Saya pergi ke Makassar.	I go to Makassar.	PRN VBI PPO NNP PUN	present	22.1	
-Ibu pergi ke rumah sakit.	Mother go to the hospital.	NNO VBI PPO NNO PUN	present	40.7	
-Merah besar cepat dua ke.	Red big fast two is to.	ADJ ADJ ADJ NUM PPO PUN	present	1.9	
+Anak-anak itu belajar.	Those children study.	NNO ART VBI PUN	present	0.5	
+Rumahku besar.	My house is big.	NNO PRK ADJ PUN	present	20.2	
+Saya membeli apel dan jeruk.	I buy an apple and an orange.	PRN VBT NNO CCN NNO PUN	present	1.0	
+Mereka makan nasi di rumah saya.	They eat rice in my house.	PRN VBI NNO PPO NNO PRN PUN	present	3.4	
+Saya membeli xylofonia.	I bought a xylofonia.	PRN VBT NNO PUN	present	22.0	Kata tidak dikenal (dibiarkan apa adanya): xylofonia
+Saya membeli buku merah di toko besar itu dan kemudian saya membaca buku itu di rumah saya sampai malam hari ini.	I bought a red book at the big store and then I read that book in my house to the night today.	PRN VBT NNO ADJ PPO NNO ADJ ART CCN CCN PRN VBT NNO ART PPO NNO PRN PPO NNO ADV PUN	present	417.8	Kalimat melebihi batas 15 kata (20 kata); kualitas hasil dapat menurun.
+SAYA MEMBELI BUKU.	I buy a book.	PRN VBT NNO PUN	present	0.5	
+Saya   membeli    buku  merah .	I buy a red book.	PRN VBT NNO ADJ PUN	present	0.8	
+Dia makan nasi	He eats rice.	PRN VBI NNO PUN	present	0.5	Tanda baca akhir tidak ada; titik ditambahkan otomatis.
+Saya membeli 3 buku.	I buy 3 books.	PRN VBT NUM NNO PUN	present	0.7	
+Saya pergi ke Makassar.	I go to Makassar.	PRN VBI PPO NNP PUN	present	19.5	
+Ibu pergi ke rumah sakit.	Mother go to the hospital.	NNO VBI PPO NNO PUN	present	34.3	
+Merah besar cepat dua ke.	Red big fast two is to.	ADJ ADJ ADJ NUM PPO PUN	present	1.7	
 ...				0.0	Masukan tidak berisi kata.
-Beberapa siswa membaca buku.	Some students read the book.	KUA NNO VBT NNO PUN	present	1.0	
+Beberapa siswa membaca buku.	Some students read the book.	KUA NNO VBT NNO PUN	present	0.8	
